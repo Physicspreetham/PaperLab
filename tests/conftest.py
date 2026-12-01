@@ -21,6 +21,8 @@ def tmp_db(tmp_path, monkeypatch):
     db_path = tmp_path / "test_physics_archive.db"
     monkeypatch.setattr(database, "DB_PATH", db_path)
     monkeypatch.setenv("PHYSICS_ARCHIVE_DB", str(db_path))
+    # Never read the live EJEE library (a separate database) from a test.
+    monkeypatch.setenv("PAPERLAB_EJEE_LIBRARY_ROOT", str(tmp_path / "ejee_library"))
     database.init_db()
     return db_path
 

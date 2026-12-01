@@ -38,6 +38,21 @@ describe('orderBySubtopic', () => {
 	});
 });
 
+describe('model order inside a subtopic', () => {
+	const types = ['unknown', 'par-int', 'par-scq', 'mtx', 'int', 'msq', 'num', 'scq', 'par-num', 'par-mtx'];
+	const k = { 7: Object.fromEntries(types.map((_, i) => [i + 1, { chapter_id: 1, sort: [1, 1] }])) };
+	it('runs single, numerical, multi, integer, matrix, paragraph, paragraph-numerical, descriptive', () => {
+		const items = types.map((qtype, i) => ({ ...E(7, i + 1), qtype }));
+		const out = orderBySubtopic(items, k).map((i) => i.qtype);
+		assert.deepEqual(out, ['scq', 'num', 'msq', 'int', 'mtx', 'par-scq', 'par-mtx', 'par-int', 'par-num', 'unknown']);
+	});
+	it('subtopic order still wins over model order', () => {
+		const k2 = { 7: { 1: { chapter_id: 1, sort: [2] }, 2: { chapter_id: 1, sort: [1] } } };
+		const out = orderBySubtopic([{ ...E(7, 1), qtype: 'scq' }, { ...E(7, 2), qtype: 'unknown' }], k2);
+		assert.deepEqual(out.map((i) => i.number), ['2', '1']);
+	});
+});
+
 describe('loadOrderKeys', () => {
 	it('fetches once per paper and tolerates failures', async () => {
 		clearOrderCache();

@@ -9,7 +9,7 @@ import json
 from pathlib import Path
 
 MAPPING_PATH = Path(__file__).with_name("teaching_order.json")
-CLASSIFIER_VERSION = "teaching-order-v1"
+CLASSIFIER_VERSION = "teaching-order-v2"
 
 
 def load_schedule() -> dict:

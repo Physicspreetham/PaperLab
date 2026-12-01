@@ -14,6 +14,8 @@ from __future__ import annotations
 import random
 import time
 
+import httpx
+
 import config
 from langchain_openai import ChatOpenAI
 
@@ -29,6 +31,38 @@ _RETRYABLE_NAMES = frozenset({
 })
 
 
+class _ChatResponse:
+    def __init__(self, response: httpx.Response):
+        self.http_response = response
+        self.headers = response.headers
+
+    def parse(self):
+        return self.http_response.json()
+
+
+class _HttpChatCompletions:
+    """Transport for non-streaming Chat Completions using normal JSON."""
+
+    def __init__(self, base_url: str, api_key: str):
+        self.url = base_url.rstrip("/") + "/chat/completions"
+        self.headers = {"Authorization": f"Bearer {api_key}"}
+
+    @property
+    def with_raw_response(self):
+        return self
+
+    def create(self, **payload):
+        response = httpx.post(self.url, headers=self.headers, json=payload, timeout=600)
+        return _ChatResponse(response.raise_for_status())
+
+
+class _AsyncHttpChatCompletions(_HttpChatCompletions):
+    async def create(self, **payload):
+        async with httpx.AsyncClient(timeout=600) as client:
+            response = await client.post(self.url, headers=self.headers, json=payload)
+        return _ChatResponse(response.raise_for_status())
+
+
 def get_llm() -> ChatOpenAI:
     """Build the ChatOpenAI client for Muse Spark 1.3.
 
@@ -40,7 +74,7 @@ def get_llm() -> ChatOpenAI:
             "META_API_KEY is missing or still a placeholder -- "
             "copy .env.example to .env and paste your key."
         )
-    return ChatOpenAI(
+    options = dict(
         model_name=config.LLM_MODEL,
         openai_api_base=config.LLM_BASE_URL,
         openai_api_key=config.LLM_API_KEY,
@@ -48,11 +82,27 @@ def get_llm() -> ChatOpenAI:
         reasoning_effort=config.LLM_REASONING_EFFORT,
         temperature=0,
     )
+    try:
+        return ChatOpenAI(**options)
+    except ImportError as exc:
+        if config.LLM_USE_RESPONSES_API or "DLL load failed while importing jiter:" not in str(exc):
+            raise
+        if not config.LLM_BASE_URL:
+            raise
+    return ChatOpenAI(
+        **options,
+        client=_HttpChatCompletions(config.LLM_BASE_URL, config.LLM_API_KEY),
+        async_client=_AsyncHttpChatCompletions(config.LLM_BASE_URL, config.LLM_API_KEY),
+    )
 
 
 def _is_retryable(exc: BaseException) -> bool:
     """True for rate limits and transient server/network errors only."""
     status = getattr(exc, "status_code", None)
+    if isinstance(exc, httpx.HTTPStatusError):
+        status = exc.response.status_code
+    if isinstance(exc, (httpx.TimeoutException, httpx.NetworkError)):
+        return True
     if isinstance(status, int) and status in _RETRYABLE_STATUS:
         return True
     try:  # isinstance layer for timeouts/connection drops without a code

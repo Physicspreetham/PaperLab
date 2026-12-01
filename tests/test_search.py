@@ -360,3 +360,23 @@ def test_search_indexes_exist(search_client):
                  "idx_papers_institute", "idx_papers_status",
                  "idx_qt_qid", "idx_qt_topic", "idx_topics_parent"]:
         assert name in idx, name
+
+
+def test_word_search_matches_question_text_case_insensitively(search_client):
+    client, _ = search_client
+    body = _get(client, "/api/search?q=BODY")
+    assert body["total"] == 4 and len(body["items"]) == 4  # four seeded questions have question.tex
+    assert _get(client, "/api/search?q=find%20body")["total"] == 4  # every word must appear
+    assert _get(client, "/api/search?q=find%20nonexistentword")["total"] == 0
+    narrowed = _get(client, "/api/search?q=body&qtype=scq")  # combines with the other filters
+    assert 0 < narrowed["total"] < 4
+
+
+def test_word_search_pages_with_a_cursor(search_client):
+    client, _ = search_client
+    first = _get(client, "/api/search?q=body&limit=3")
+    assert first["total"] == 4 and first["hasMore"] and len(first["items"]) == 3
+    second = _get(client, f"/api/search?q=body&limit=3&cursor={first['nextCursor']}")
+    assert len(second["items"]) == 1 and not second["hasMore"]
+    # A cursor from a different text query is rejected like any other filter change.
+    assert client.get(f"/api/search?q=other&limit=3&cursor={first['nextCursor']}").status_code == 400

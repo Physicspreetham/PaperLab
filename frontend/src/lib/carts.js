@@ -10,6 +10,7 @@ import {
 	CART_SCHEMA_VERSION,
 	createCart,
 	addItem as _add,
+	addItems as _addItems,
 	removeItem as _remove,
 	validateStore,
 	toCartItem, itemKey
@@ -90,6 +91,15 @@ export const activeCart = derived(cartStore, ($s) => {
 export const cartCount = derived(activeCart, ($c) => $c?.items.length ?? 0);
 
 export const carts = {
+	addMany(sources) {
+		let result = { added: 0, duplicate: 0, invalid: 0, full: 0 };
+		patchActive((cart) => {
+			const { cart: next, ...counts } = _addItems(cart, sources);
+			result = counts;
+			return next;
+		});
+		return result;
+	},
 	create(name) {
 		let id = null;
 		cartStore.update((s) => {

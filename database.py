@@ -357,7 +357,7 @@ def get_paper(paper_id: int) -> sqlite3.Row | None:
 
 
 def init_topics(db_path: str | Path | None = None) -> int:
-    """Seed the topics tree from topics_seed.json (once; no-op when filled).
+    """Seed the topics tree and apply the projectile catalog upgrade.
 
     Returns the number of topic rows present afterwards.
     """
@@ -377,6 +377,32 @@ def init_topics(db_path: str | Path | None = None) -> int:
                      node["name"], node.get("descr", "")),
                 )
             conn.commit()
+        else:
+            # Keep legacy projectile links and respect edited syllabus entries.
+            # The new week is also the marker that this upgrade ran.
+            with conn:
+                if conn.execute(
+                    "SELECT 1 FROM topics WHERE code='PH03' AND level='chapter'"
+                ).fetchone() and not conn.execute(
+                    "SELECT 1 FROM topics WHERE code='PH03-W3'"
+                ).fetchone():
+                    seed = json.loads(TOPIC_SEED_FILE.read_text(encoding="utf-8"))
+                    nodes = {node["code"]: node for node in seed["nodes"]}
+                    for code in ("PH03-W3", "PH03.06", "PH03.07", "PH03.08"):
+                        node = nodes[code]
+                        conn.execute(
+                            "INSERT OR IGNORE INTO topics(code,parent,level,name,descr) VALUES (?,?,?,?,?)",
+                            (code, node["parent"], node["level"], node["name"], node["descr"]),
+                        )
+                    for code, original in (
+                        ("PH03", "Kinematics 2D"),
+                        ("PH03-W1", "MOTION IN A PLANE & PROJECTILES"),
+                        ("PH03-W2", "RELATIVE MOTION IN 2D"),
+                    ):
+                        conn.execute("UPDATE topics SET name=?, rev=rev+1 WHERE code=? AND name=? AND rev=1",
+                                     (nodes[code]["name"], code, original))
+                    conn.execute("UPDATE topics SET parent='PH03-W3', rev=rev+1 "
+                                 "WHERE code='PH03.03' AND parent='PH03-W1' AND rev=1")
         n = conn.execute("SELECT COUNT(*) AS c FROM topics").fetchone()["c"]
         return int(n)
     finally:

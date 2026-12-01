@@ -6,7 +6,8 @@
 	import { itemKey } from '$lib/cartModel.js';
 	let { items = [], tools, mode = 'search', onRemove, hasMore = false, loading = false, onMore, onScroll, initialScroll = 0 } = $props();
 	let browserElement = $state(null);
-	let fullscreen = $state(false);
+	let split = $state(44);
+	let dragging = $state(false);
 	let fullscreenError = $state('');
 	let pane = $state(null);
 	let active = $state('');
@@ -32,18 +33,36 @@
 		watch(enabled);
 		return { update: watch, destroy() { observer?.disconnect(); } };
 	}
-	async function toggleFullscreen() {
-		fullscreenError = '';
-		try {
-			if (document.fullscreenElement === browserElement) await document.exitFullscreen();
-			else if (browserElement?.requestFullscreen) await browserElement.requestFullscreen({ navigationUI: 'hide' });
-			else fullscreenError = 'Use F11 to enter full screen in this browser.';
-		} catch {
-			fullscreenError = 'Full screen could not open. Try F11 in your browser.';
-		}
+	function saveSplit() {
+		try { localStorage.setItem('pl-reader-split', String(split)); } catch {}
+	}
+	function resize(event) {
+		if (!dragging) return;
+		const bounds = browserElement.getBoundingClientRect();
+		split = Math.min(70, Math.max(25, (event.clientX - bounds.left) / bounds.width * 100));
+	}
+	function startResize(event) {
+		if (event.button !== 0) return;
+		event.preventDefault();
+		dragging = true;
+		event.currentTarget.setPointerCapture(event.pointerId);
+		resize(event);
+	}
+	function endResize(event) {
+		if (!dragging) return;
+		dragging = false;
+		if (event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId);
+		saveSplit();
+	}
+	function resizeKey(event) {
+		const next = { ArrowLeft: split - 2, ArrowRight: split + 2, Home: 25, End: 70 }[event.key];
+		if (next === undefined) return;
+		event.preventDefault();
+		split = Math.min(70, Math.max(25, next));
+		saveSplit();
 	}
 	async function back(event) {
-		if (document.fullscreenElement === browserElement) {
+		if (document.fullscreenElement) {
 			event.preventDefault();
 			try { await document.exitFullscreen(); } catch { fullscreenError = 'Press Esc to exit full screen.'; }
 		} else if (window.history.length > 1) {
@@ -53,19 +72,18 @@
 	}
 	onMount(() => {
 		pane.scrollTop = initialScroll;
-		const sync = () => { fullscreen = document.fullscreenElement === browserElement; };
-		sync();
-		document.addEventListener('fullscreenchange', sync);
-		return () => document.removeEventListener('fullscreenchange', sync);
+		try {
+			const saved = Number(localStorage.getItem('pl-reader-split'));
+			if (saved >= 25 && saved <= 70) split = saved;
+		} catch {}
 	});
 </script>
 
-<div class="browser" bind:this={browserElement}>
+<div class="browser" class:dragging bind:this={browserElement} style:grid-template-columns={`${split}fr 10px ${100 - split}fr`}>
 	<aside>
 		<div class="tools">
 			<div class="screen-controls">
 				<a class="back" href="/" onclick={back}>← Back</a>
-				<button type="button" class="back" aria-pressed={fullscreen} onclick={toggleFullscreen}>{fullscreen ? 'Exit full screen' : 'Full screen'}</button>
 			</div>
 			{#if fullscreenError}<p class="pl-sub" role="status">{fullscreenError}</p>{/if}
 			{@render tools()}
@@ -89,6 +107,8 @@
 			{#if hasMore}<button type="button" class="pl-btn" disabled={loading} onclick={onMore}>{loading ? 'Loading…' : 'Load more'}</button>{/if}
 		</nav>
 	</aside>
+	<div class="divider" role="slider" tabindex="0" aria-label="Thumbnail pane width" aria-orientation="horizontal" aria-valuemin="25" aria-valuemax="70" aria-valuenow={Math.round(split)} aria-valuetext={`${Math.round(split)} percent thumbnails`}
+		onpointerdown={startResize} onpointermove={resize} onpointerup={endResize} onpointercancel={endResize} onlostpointercapture={() => { dragging = false; }} onkeydown={resizeKey}></div>
 	<div class="pane" bind:this={pane} onscroll={scroll}>
 		{#each items as item (key(item))}
 			<div class="question-block" use:anchor={key(item)}>
@@ -104,8 +124,11 @@
 </div>
 
 <style>
-	.browser { display: grid; grid-template-columns: minmax(0, 44%) minmax(0, 1fr); flex: 1; min-height: 0; height: 100%; }
+	.browser { display: grid; flex: 1; min-height: 0; height: 100%; }
 	.browser:fullscreen { width: 100%; height: 100dvh; background: var(--pl-surface); color: var(--pl-ink); }
+	.divider { cursor: col-resize; touch-action: none; background: var(--pl-raised); border-inline: 1px solid var(--pl-line); }
+	.divider:hover, .divider:focus-visible, .dragging .divider { background: var(--pl-seal); outline: none; }
+	.dragging { user-select: none; cursor: col-resize; }
 	.screen-controls { display: flex; flex-wrap: wrap; gap: 6px; }
 	aside { min-width: 0; min-height: 0; display: flex; flex-direction: column; border-right: 1px solid var(--pl-line); }
 	.tools { padding: 10px; position: relative; z-index: 2; border-bottom: 1px solid var(--pl-line); }
@@ -125,7 +148,6 @@
 	.question-block { scroll-margin-top: 12px; padding-top: 12px; margin-bottom: 24px; border-bottom: 1px solid var(--pl-line); }
 	.empty, .more { padding: 16px 0; }
 	@media (max-width: 760px) {
-		.browser { grid-template-columns: minmax(0, 44%) minmax(0, 1fr); }
 		.tools, nav { padding: 4px; }
 		nav.two-columns { gap: 4px; }
 		.thumbnail { padding: 4px; }

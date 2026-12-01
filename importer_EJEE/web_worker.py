@@ -7,7 +7,14 @@ import sys
 import traceback
 
 from bootstrap import activate
-from importer import load_config, prepare, extract, figures, pack, classify, verify, dump
+from importer import load_config, prepare, extract, figures, pack, classify, verify, dump, CropReviewRequired
+
+
+def configure_output():
+    """Redirected Windows logs must support the classifier's Unicode text."""
+    for stream in (sys.stdout, sys.stderr):
+        if hasattr(stream, 'reconfigure'):
+            stream.reconfigure(encoding='utf-8', errors='backslashreplace')
 
 
 def lock_worker(run):
@@ -30,6 +37,12 @@ def lock_worker(run):
 
 def seed_current_topics(cfg, run):
     """Classify against the active app's taxonomy, including human revisions."""
+    if cfg.get('tagging_mode', 'source') == 'source':
+        # Keep the publisher's syllabus snapshot current without erasing source tags.
+        with sqlite3.connect(Path(cfg['target_db']).resolve().as_uri() + '?mode=ro', uri=True) as src:
+            src.row_factory = sqlite3.Row
+            dump(run / 'target_topics.json', [dict(r) for r in src.execute('SELECT * FROM topics ORDER BY rowid')])
+        return
     with sqlite3.connect(Path(cfg['target_db']).resolve().as_uri() + '?mode=ro', uri=True) as src:
         src.row_factory = sqlite3.Row
         rows = [dict(r) for r in src.execute('SELECT * FROM topics ORDER BY rowid')]
@@ -51,6 +64,7 @@ def seed_current_topics(cfg, run):
 
 
 def main():
+    configure_output()
     cfg, run = load_config(sys.argv[1])
     # A failed competing lock must not overwrite the first worker's phase file.
     lock = lock_worker(run)
@@ -58,13 +72,14 @@ def main():
         activate(run)
         phases = [] if (run/'manifest.json').exists() else [('preparing',prepare)]
         phases += [('converting',extract), ('diagrams',figures), ('formatting',pack),
-                   ('syllabus',seed_current_topics), ('classifying',classify), ('verifying',verify)]
+                   ('syllabus',seed_current_topics), ('preserving_tags' if cfg.get('tagging_mode','source') == 'source' else 'classifying',classify), ('verifying',verify)]
         for phase,fn in phases:
             dump(run/'phase.json', {'phase':phase})
             fn(cfg,run)
         dump(run/'phase.json', {'phase':'publishing'})
     except BaseException as exc:
-        dump(run/'phase.json', {'phase':'failed', 'error':f'{type(exc).__name__}: {exc}'})
+        dump(run/'phase.json', {'phase':'needs_review' if isinstance(exc, CropReviewRequired) else 'failed',
+                                'error':f'{type(exc).__name__}: {exc}'})
         raise
     finally:
         lock.close()

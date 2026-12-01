@@ -203,14 +203,28 @@ def delete_questions(paper_id, numbers):
         c.execute(f'DELETE FROM questions WHERE id IN ({marks})', ids)
         stamp = uuid4().hex[:8]
         moved = [(out / str(paper_id) / n, f'{paper_id}-{n}-{stamp}') for n in sorted(numbers, key=_natural)]
-        # Manifests lose the deleted items (rewritten last, so a failure above leaves them intact).
+        # Survivors keep their order and are renumbered 1..N so the numbering stays sequential.
+        survivors = sorted((n for n in existing if n not in numbers), key=_natural)
+        renumber = {n: str(i) for i, n in enumerate(survivors, 1) if n != str(i)}
+        full_map = {n: str(i) for i, n in enumerate(survivors, 1)}
+        # Two phases (via ids) so no two rows ever hold the same number at once.
+        for n in renumber:
+            c.execute('UPDATE questions SET question_number=? WHERE id=?', (f'~{existing[n]}', existing[n]))
+        for n, new in renumber.items():
+            c.execute('UPDATE questions SET question_number=?, latex_folder=? WHERE id=?',
+                      (new, str(out / str(paper_id) / new), existing[n]))
+        # Manifests lose the deleted items and follow the new numbers (rewritten last, so a
+        # failure above leaves them intact).
+        manifests = []
         for manifest_path in [archive / 'import-manifest.json', *sorted((archive / 'batches').glob('*/import-manifest.json'))]:
             if manifest_path.is_file():
                 manifest = json.loads(manifest_path.read_text(encoding='utf-8'))
-                kept = [item for item in manifest['items'] if item['number'] not in numbers]
-                if len(kept) != len(manifest['items']):
-                    manifest['items'] = kept
-                    manifest_path.write_text(json.dumps(manifest, ensure_ascii=False), encoding='utf-8')
+                kept = [dict(item, number=full_map.get(item['number'], item['number']))
+                        for item in manifest['items'] if item['number'] not in numbers]
+                if kept != manifest['items']:
+                    manifests.append((manifest_path, dict(manifest, items=kept)))
+        for manifest_path, manifest in manifests:
+            manifest_path.write_text(json.dumps(manifest, ensure_ascii=False), encoding='utf-8')
         c.commit()
     except BaseException:
         c.rollback()
@@ -219,7 +233,18 @@ def delete_questions(paper_id, numbers):
         c.close()
     for folder, label in moved:
         _trash(folder, label)
-    return {'paper_id': int(paper_id), 'deleted': len(numbers)}
+    # Rename folders to match (via temporary names, so targets never collide).
+    base = out / str(paper_id)
+    staged = []
+    for n, new in renumber.items():
+        src = base / n
+        if src.is_dir():
+            tmp = base / f'.renumber-{stamp}-{new}'
+            src.rename(tmp)
+            staged.append((tmp, base / new))
+    for tmp, dest in staged:
+        tmp.rename(dest)
+    return {'paper_id': int(paper_id), 'deleted': len(numbers), 'renumbered': full_map}
 
 
 def delete_collections(paper_ids):

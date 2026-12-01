@@ -37,10 +37,14 @@
 		if (!window.confirm(`Delete question ${n} from "${paper.title}"? It is removed from this collection (and can be imported again from EJEE Import).`)) return;
 		deleting = n; deleteError = '';
 		try {
-			await api.deleteEjeeQuestion(paper.id, n);
-			questions = questions.filter(q => q.number !== n);
-			if (editing === n) editing = null;
-			if (number === n) number = questions[0]?.number || '';
+			const result = await api.deleteEjeeQuestion(paper.id, n);
+			// The server renumbers the remaining questions 1..N, so reload instead of filtering.
+			const fresh = await api.getImportedChapter($page.params.id);
+			questions = fresh.questions;
+			editing = null; figureRev += 1;
+			const moved = result?.renumbered?.[number];
+			number = number === n ? (questions.find(q => q.number === n) || questions.at(-1))?.number || ''
+				: moved && questions.some(q => q.number === moved) ? moved : questions[0]?.number || '';
 		} catch(e) { deleteError = `Could not delete question ${n}: ${e.message}`; } finally { deleting = null; }
 	}
 	let renaming = $state(false), titleDraft = $state(''), titleError = $state(''), titleBusy = $state(false);

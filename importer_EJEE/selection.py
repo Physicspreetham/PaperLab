@@ -28,7 +28,18 @@ def values(value, *, limit=200):
     return result
 
 
-def where(filters):
+def _node_paths(nodes):
+    """node id -> lower-cased 'module chapter week topic' text (hyphens as spaces)."""
+    paths={}
+    for nid in nodes:
+        parts=[];node=nid;seen=set()
+        while node in nodes and node not in seen:
+            seen.add(node);parts.append(nodes[node]['name']);node=nodes[node]['parent_id']
+        paths[nid]=' '.join(reversed(parts)).casefold().replace('-',' ')
+    return paths
+
+
+def where(filters,nodes=None):
     clauses=[ELIGIBLE];params=[];prefix=''
     node_ids = filters.get('node_ids', [])
     if not isinstance(node_ids, list) or any(type(node) is not int or node <= 0 for node in node_ids):
@@ -55,10 +66,20 @@ def where(filters):
         clauses.append('('+' OR '.join(parts)+')')
     text=str(filters.get('q') or '').strip()
     if len(text)>250:raise ValueError('Search text is too long')
-    if text:
-        escaped=text.replace('\\','\\\\').replace('%','\\%').replace('_','\\_')
-        clauses.append("("+' OR '.join(f"coalesce(r.{f},'') LIKE ? ESCAPE '\\'" for f in ('title','question','answer','solution','tags'))+")")
+    # Every word must appear somewhere in the title, question, answer, solution or tags,
+    # so "time varying magnetic field" also finds cards that have those words apart.
+    # Hyphens count as spaces ("time varying" finds "time-varying"), and a word also matches
+    # a question's subtopic path, because most EJEE cards are scanned images with little text.
+    paths=_node_paths(nodes) if nodes and text else {}
+    for word in text.replace('-',' ').split()[:10]:
+        escaped=word.replace('\\','\\\\').replace('%','\\%').replace('_','\\_')
+        group=[f"REPLACE(coalesce(r.{f},''),'-',' ') LIKE ? ESCAPE '\\'" for f in ('title','question','answer','solution','tags')]
         params.extend(['%'+escaped+'%']*5)
+        topics=[nid for nid,path in paths.items() if word.casefold() in path]
+        if topics:
+            group.append('r.topic_id IN (SELECT value FROM json_each(?))')
+            params.append(json.dumps(topics))
+        clauses.append('('+' OR '.join(group)+')')
     if filters.get('fav'):clauses.append('r.fav=1')
     if filters.get('altered'):clauses.append("coalesce(r.altered,'')<>''")
     return prefix,' AND '.join(clauses),params
@@ -127,9 +148,9 @@ def search(filters,offset=0,limit=30):
     if offset<0 or not 1<=limit<=100:raise ValueError('Invalid question page')
     cfg=service.settings();c=service.source_connection(cfg['source_db'])
     try:
-        prefix,condition,args=where(filters)
-        total=c.execute(prefix+'SELECT count(*) FROM resources r WHERE '+condition,args).fetchone()[0]
         nodes={r['id']:dict(r) for r in c.execute('SELECT id,parent_id,name,position FROM nodes')}
+        prefix,condition,args=where(filters,nodes)
+        total=c.execute(prefix+'SELECT count(*) FROM resources r WHERE '+condition,args).fetchone()[0]
         cache_key=(str(cfg['source_db']),prefix+condition,json.dumps(args),Path(cfg['source_db']).stat().st_mtime_ns)
         ordered=_ORDER_CACHE.get(cache_key)
         if ordered is None:

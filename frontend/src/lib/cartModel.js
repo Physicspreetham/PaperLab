@@ -62,6 +62,17 @@ export function findItemIndex(cart, paperId, number, library) {
 }
 
 /** Add; returns {cart, added:boolean, reason}. Never mutates input. */
+export function addItems(cart, sources) {
+	const counts = { added: 0, duplicate: 0, invalid: 0, full: 0 };
+	let next = cart;
+	for (const source of sources) {
+		const result = addItem(next, source);
+		next = result.cart;
+		counts[result.added ? 'added' : result.reason]++;
+	}
+	return { cart: next, ...counts };
+}
+
 export function addItem(cart, src) {
 	const item = toCartItem(src);
 	if (!item) return { cart, added: false, reason: 'invalid' };

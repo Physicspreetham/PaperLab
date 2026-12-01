@@ -283,13 +283,26 @@ export function isAnswerPara(html) {
  * "Answer: A-01) A, C" -> "A, C". One entry per Answer paragraph.
  */
 export function extractAnswerKeys(segments) {
+	return extractAnswerEntries(segments).map((entry) => entry.text);
+}
+
+/** Preserve the filed answer's math spans and formatting for long-form keys. */
+export function extractAnswerEntries(segments) {
 	const keys = [];
 	for (const s of segments ?? []) {
 		if (s?.kind !== 'text' || typeof s.html !== 'string') continue;
 		for (const m of s.html.matchAll(/<p[^>]*>([\s\S]*?)<\/p>/g)) {
-			const text = m[1].replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
-			const k = text.match(/^Answer:\s*[^)]+\)\s*(\S[^<>]*?)\s*$/);
-			if (k) keys.push(k[1].trim());
+			let inner = m[1].trim();
+			// Imported \\textbf can render as a brace-wrapped paragraph.
+			if (/^\{Answer\s*:/i.test(inner) && inner.endsWith('}')) inner = inner.slice(1, -1);
+			// Only explicit answer paragraphs; never infer an answer from working.
+			const visible = inner.replace(/<[^>]*>/g, '').trim();
+			if (!/^Answer\s*:/i.test(visible)) continue;
+			const html = inner.replace(/Answer\s*:\s*(?:[\w.-]+\)\s*)?/i, '');
+			const text = html.replace(/<span\b[^>]*data-tex="([^"]*)"[^>]*>[\s\S]*?<\/span>/g, (_, tex) => {
+				try { return `$${decodeURIComponent(tex)}$`; } catch { return tex; }
+			}).replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
+			keys.push({ html: `<p>${html}</p>`, text });
 		}
 	}
 	return keys;

@@ -77,18 +77,23 @@ def test_merge_rejects_missing_or_single_collection(library):
 def test_delete_questions_trashes_folder_and_frees_the_question_for_reimport(library):
     _collection(1, [('1', 'A', 'Q1', 1, 1, 'k1'), ('2', 'A', 'Q2', 1, 1, 'k2'), ('3', 'A', 'Q3', 1, 1, 'k3')], library)
     assert merge_collections.delete_questions(1, ['2'])['deleted'] == 1
-    assert [q['number'] for q in library_store.questions(1)['questions']] == ['1', '3']
-    assert not (library / 'Outputs' / '1' / '2').exists()
+    # Numbering stays sequential: old 3 becomes 2.
+    assert [q['number'] for q in library_store.questions(1)['questions']] == ['1', '2']
+    assert (library / 'Outputs' / '1' / '2' / 'question.tex').read_text(encoding='utf-8') == 'Q 1-3'
+    assert not (library / 'Outputs' / '1' / '3').exists()
     assert any(library.glob('trash/1-2-*/question.tex'))  # recoverable
     manifest = json.loads((library / 'data' / 'archive' / 'ejee' / '1' / 'import-manifest.json').read_text(encoding='utf-8'))
-    assert [item['source_key'] for item in manifest['items']] == ['k1', 'k3']
+    assert [(item['number'], item['source_key']) for item in manifest['items']] == [('1', 'k1'), ('2', 'k3')]
+    c = library_store.connect()
+    assert c.execute("SELECT latex_folder FROM questions WHERE question_number='2'").fetchone()[0].endswith('2')
+    c.close()
     c = library_store.connect()
     assert c.execute('SELECT count(*) FROM ejee_source_tags').fetchone()[0] == 2
     c.close()
     with pytest.raises(FileNotFoundError):
-        merge_collections.delete_questions(1, ['2'])
+        merge_collections.delete_questions(1, ['3'])
     with pytest.raises(ValueError):  # never empty a collection
-        merge_collections.delete_questions(1, ['1', '3'])
+        merge_collections.delete_questions(1, ['1', '2'])
 
 
 def test_split_collection_moves_questions_into_a_new_collection(library):

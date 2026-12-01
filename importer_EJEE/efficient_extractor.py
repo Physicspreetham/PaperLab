@@ -14,6 +14,12 @@ the SAME native PaperLab compile/save validators in order. Repair NOT SAVED
 responses. Do not spend a separate model turn just to save the other half.
 All original transcription, answer-key, statement-only and diagram quality rules
 remain mandatory. White display padding does not fix clipped source content.
+Do not repeat identical crop coordinates. Use the latest source-pixel
+preview and raster edge report as the final crop feedback; PDF-tool estimates
+can differ because of scaling and rounding. Faint page-wide notebook rules are
+background, not missing diagram content. Preserve all dark or colored labels.
+For mapped images both crop tools now use original raster coordinates directly,
+with bounded expansion to nearby blank edges. No PDF crop feedback applies.
 """
 
 def build_tools(native,manifest,item,tool_decorator=None):

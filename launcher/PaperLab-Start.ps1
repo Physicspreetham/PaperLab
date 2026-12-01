@@ -30,7 +30,26 @@ function Wait-Url($u, $seconds) {
     return $false
 }
 
-if (-not (Test-Path $python))                          { Fail "Python environment not found:`n$python`n`nRun the setup steps in README.md first." }
+if (-not (Test-Path $python)) {
+    # Rebuild the Python environment (same steps as README.md) if it is missing.
+    New-Item -ItemType Directory -Force $logDir | Out-Null
+    $setupLog = Join-Path $logDir 'venv-setup.log'
+    $sysPython = (Get-Command py.exe -ErrorAction SilentlyContinue).Source
+    $sysArgs = @('-3', '-m', 'venv', (Join-Path $root '.venv'))
+    if (-not $sysPython) {
+        $sysPython = (Get-Command python.exe -ErrorAction SilentlyContinue).Source
+        $sysArgs = @('-m', 'venv', (Join-Path $root '.venv'))
+    }
+    if (-not $sysPython) { Fail 'Python was not found. Install Python 3.11+ from python.org, then start PaperLab again.' }
+    & $sysPython @sysArgs *> $setupLog
+    if ($LASTEXITCODE -eq 0 -and (Test-Path $python)) {
+        & $python -m pip install -r (Join-Path $root 'requirements.txt') *>> $setupLog
+    }
+    if ($LASTEXITCODE -ne 0 -or -not (Test-Path $python)) {
+        Remove-Item (Join-Path $root '.venv') -Recurse -Force -ErrorAction SilentlyContinue
+        Fail "Could not rebuild the Python environment.`nSee: $setupLog"
+    }
+}
 if (-not (Test-Path (Join-Path $frontend 'node_modules'))) { Fail "Frontend packages are missing.`n`nRun 'npm install' in:`n$frontend" }
 New-Item -ItemType Directory -Force $logDir | Out-Null
 

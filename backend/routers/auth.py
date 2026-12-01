@@ -37,6 +37,9 @@ def logout(
     response: Response,
     session: Annotated[str | None, Cookie(alias=COOKIE_NAME)] = None,
 ):
+    from backend.routers.tagging import forget_connection
+
     destroy_session(session)
+    forget_connection(session)
     response.delete_cookie(COOKIE_NAME)
     return None

@@ -15,17 +15,25 @@ Selective import needs **no textbook chapter mapping**. Optional complete-chapte
 
 ## Exact selection and provenance
 
-Filtered results are lazy-loaded image thumbnails. Clicking one opens a native
-modal viewer with the original source pixels, a Fit/Original size toggle,
-selection checkbox and import-cart icon. Source, syllabus, model, level,
+Filtered results are lazy-loaded image thumbnails. Clicking one opens an
+edge-to-edge image viewer and requests browser fullscreen from that click when
+the browser permits it. Title/toolbar/footer bars are removed; compact floating
+Back, selection/cart, navigation, zoom and details buttons overlay the image.
+The viewer uses a native modal dialog and preserves original source pixels.
+Source, syllabus, model, level,
 exam/year/shift, status, tags, answer/transcription and mapped-part details are
-available in its details panel. Mobile starts with details hidden to maximize
-the image; the Show details button opens them.
+available in its optional details drawer. Details start hidden on all sizes to
+maximize the image; the information button opens them.
 
 Mouse-wheel gestures over the fitted image slide through matching questions,
 including across result pages. Trackpad momentum is throttled to avoid skipping
 many questions. Previous/Next buttons and left/right arrow keys also work; Escape
-closes the viewer. In Original size mode, wheel scrolling reads the large image
+closes the viewer. Back, browser Back and Escape restore the last viewed
+thumbnail, including after sliding across result pages: that exact card is
+centered, focused, outlined and marked Last viewed. The viewer exits only a
+fullscreen session it initiated, preserving any pre-existing user fullscreen.
+Late pagination responses cannot reopen a viewer closed during loading.
+In Original size mode, wheel scrolling reads the large image
 instead. Import-cart icons and checkboxes update the same selection basket;
 conversion starts only with the explicit Process selected questions action.
 This source-selection cart is distinct from the builder cart for processed TeX

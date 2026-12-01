@@ -20,8 +20,10 @@
 	import Segments from '$lib/components/Segments.svelte';
 	import KeyTable from '$lib/components/KeyTable.svelte';
 	import PagedSheet from '$lib/components/PagedSheet.svelte';
+	import { orderedAnswerRows, archiveAnswerScope, keyShellRows } from '$lib/orderedAnswers.js';
 
-	let { title = '', numbering, blocks = {}, overrides = {}, parsed = {}, ordered = [], onOverride, bare = true, font = 'paperlab', figScale = 80 } = $props();
+	let { title = '', numbering, blocks = {}, overrides = {}, parsed = {}, ordered = [], onOverride, bare = true, font = 'paperlab', figScale = 80, allTypes = false, includeSolutions = true } = $props();
+	const legacy = $derived(archiveAnswerScope(ordered, numbering));
 
 	let details = $state({});
 	let runGen = 0;
@@ -105,10 +107,10 @@
 			if (!cur || cur.run !== gen) return;
 			if (!ordered.some((o) => o.blockId === e.blockId)) return; // block gone meanwhile
 			const sol = d.solution ?? [];
+			builder.setParsedKeys(e.blockId, extractAnswerKeys(sol));
 			if (isMissingSolutionText(sol)) {
-				details[e.blockId] = { missing: true };
+				details[e.blockId] = { missing: true, data: sol };
 			} else {
-				builder.setParsedKeys(e.blockId, extractAnswerKeys(sol));
 				// Store RAW; dressing happens in rows with current numbering.
 				details[e.blockId] = { ready: true, data: sol };
 			}
@@ -226,12 +228,20 @@
 	}
 
 	const rows = $derived.by(() => {
+		if (allTypes) {
+			const out = [{ id: 'doc', kind: 'doc' }, ...keyShellRows(orderedAnswerRows(numbering, details, overrides, blocks))];
+			if (includeSolutions && ordered.length) {
+				out.push({ id: 'solshead', kind: 'solshead', keepWithNext: true, breakBefore: true });
+				ordered.forEach(e => out.push(...blockRows(e)));
+			}
+			return out;
+		}
 		const out = [
 			{ id: 'doc', kind: 'doc' },
 			{ id: 'key', kind: 'key' }
 		];
-		if (ordered.length > 0) out.push({ id: 'solshead', kind: 'solshead', keepWithNext: true, breakBefore: true });
-		ordered.forEach((e, i) => {
+		if (legacy.ordered.length > 0) out.push({ id: 'solshead', kind: 'solshead', keepWithNext: true, breakBefore: true });
+		legacy.ordered.forEach((e, i) => {
 			if (i > 0) out.push({ id: `${e.blockId}:div`, kind: 'div' });
 			out.push(...blockRows(e));
 		});
@@ -250,10 +260,30 @@
 {#snippet arow(def)}
 	{#if def.kind === 'doc'}
 		<header class="dochead">
-			<h2>{title?.trim() || 'Untitled paper'} — Answer key</h2>
+			<h2>{title?.trim() || 'Untitled paper'} — {allTypes ? 'All-type Answer Sheet' : 'Answer key'}</h2>
 		</header>
+	{:else if def.kind === 'answerShellRow'}
+		<div class="key-shell-row">
+		{#each def.answers as def (def.id)}
+		<div class="key-shell" data-key-span={def.span} style:grid-column={`span ${def.span}`}>
+			<span class="key-number">Q{def.n}</span>
+			<div class="key-value">
+			{#if def.overridden || (!def.loading && !def.error && def.html)}
+				<Segments segments={[{ kind: 'text', html: def.html }]} eager bare />
+			{:else if def.loading}
+				<p class="nosol">Loading answer…</p>
+			{:else if def.error}
+				<p class="pl-error">Could not load answer.</p>
+				<button type="button" class="retry" onclick={() => reload(def.blockId)}>Retry</button>
+			{:else}
+				<p class="nosol">Answer not on file.</p>
+			{/if}
+			</div>
+		</div>
+		{/each}
+		</div>
 	{:else if def.kind === 'key'}
-		<KeyTable {numbering} {blocks} {overrides} {parsed} {onOverride} />
+		<KeyTable numbering={legacy.numbering} {blocks} {overrides} {parsed} {onOverride} />
 	{:else if def.kind === 'solshead'}
 		<h3 class="solshead">Solutions</h3>
 	{:else if def.kind === 'solhead'}
@@ -277,6 +307,11 @@
 {/snippet}
 
 <style>
+	.key-shell-row { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:0; margin:0; align-items:stretch; }
+	.key-shell { display:grid; grid-template-columns:auto minmax(0,1fr); align-items:center; border:1px solid #bdb5a4; border-radius:0; padding:0; color:#111; min-width:0; overflow-wrap:anywhere; }
+	.key-number { font-weight:700; font-size:.78rem; padding:6px; border-right:1px solid #bdb5a4; align-self:stretch; display:flex; align-items:center; }
+	.key-value { min-width:0; padding:4px 6px; text-align:center; }
+	.key-shell :global(.md p) { margin:2px 0; }
 	.dochead {
 		text-align: center;
 		border-bottom: 2px solid #111;

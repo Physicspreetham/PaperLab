@@ -118,17 +118,21 @@ local function Figure(el)
   return styled('QFig', { fig_para(inl) })
 end
 
--- Tables: full text width. Without explicit widths Word/LibreOffice shrink
--- cells to their content (the 10-column answer key collapses into slivers).
--- Even column counts >= 6 are the key grid (Q.No/Key pairs): centred cells.
+-- Use the answer key's explicit number/answer widths and skip question-option
+-- formatting inside it. A key such as "(A),(B),(C)" is a cell value, and
+-- the question-option indent would consume most of the cell's text width.
 local function Table(tbl)
   local n = #tbl.colspecs
   if n == 0 then return nil end
+  if tbl.classes:includes('pl-key-table') then
+    for i, spec in ipairs(tbl.colspecs) do
+      tbl.colspecs[i] = { pandoc.AlignCenter, spec[2] or (i % 2 == 1 and 0.30 or 0.70) * 2 / n }
+    end
+    return tbl:walk({ Para = function(p) return pandoc.Plain(p.content) end })
+  end
   local key_grid = (n >= 6 and n % 2 == 0)
   for i, spec in ipairs(tbl.colspecs) do
-    local w = 1 / n
-    
-    tbl.colspecs[i] = { key_grid and pandoc.AlignCenter or spec[1], w }
+    tbl.colspecs[i] = { key_grid and pandoc.AlignCenter or spec[1], 1 / n }
   end
   return tbl
 end
@@ -263,7 +267,8 @@ local function BulletList(el) return convert_list(el, 0), false end
 
 return {
   { Span = Span },
-  { Para = Para, Plain = Plain, Figure = Figure, Table = Table },
+  { Table = Table },
+  { Para = Para, Plain = Plain, Figure = Figure },
   { Blocks = Blocks },
   { traverse = 'topdown', OrderedList = OrderedList, BulletList = BulletList },
 }

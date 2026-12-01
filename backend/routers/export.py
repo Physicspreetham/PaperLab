@@ -23,6 +23,7 @@ from fastapi import APIRouter, HTTPException, status
 from fastapi.responses import Response
 from pydantic import BaseModel, Field
 
+from backend.docx_layout import improve_layout
 from backend.docx_reference import reference_path
 from backend.pptx_figures import add_figures
 from backend.pptx_math_fallback import add_math_fallbacks
@@ -137,7 +138,7 @@ def html_to_docx(html: str) -> bytes:
         if proc.returncode != 0 or not out.is_file():
             msg = proc.stderr.decode("utf-8", "replace").strip()[:500]
             raise HTTPException(status.HTTP_500_INTERNAL_SERVER_ERROR, f"pandoc failed: {msg}")
-        return _style_math(out.read_bytes())
+        return improve_layout(_style_math(out.read_bytes()))
 
 
 @router.post("/docx")

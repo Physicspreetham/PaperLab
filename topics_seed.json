@@ -131,14 +131,14 @@
    "code": "PH03",
    "parent": "M1",
    "level": "chapter",
-   "name": "Kinematics 2D",
+   "name": "Planar Kinematics, Projectiles & Relative Motion",
    "descr": ""
   },
   {
    "code": "PH03-W1",
    "parent": "PH03",
    "level": "week",
-   "name": "MOTION IN A PLANE & PROJECTILES",
+   "name": "PLANAR KINEMATICS & LEVEL-GROUND PROJECTILES",
    "descr": ""
   },
   {
@@ -157,7 +157,7 @@
   },
   {
    "code": "PH03.03",
-   "parent": "PH03-W1",
+   "parent": "PH03-W3",
    "level": "subtopic",
    "name": "Projectile motion on an inclined plane",
    "descr": "Projectile motion on an inclined plane"
@@ -166,7 +166,7 @@
    "code": "PH03-W2",
    "parent": "PH03",
    "level": "week",
-   "name": "RELATIVE MOTION IN 2D",
+   "name": "RELATIVE VELOCITY & RELATIVE PROJECTILES",
    "descr": ""
   },
   {
@@ -2891,6 +2891,34 @@
    "level": "subtopic",
    "name": "Galvanometer: resistance & figure of merit",
    "descr": "Galvanometer: resistance & figure of merit"
+  },
+  {
+   "code": "PH03-W3",
+   "parent": "PH03",
+   "level": "week",
+   "name": "PROJECTILES FROM A HEIGHT & ON AN INCLINE",
+   "descr": ""
+  },
+  {
+   "code": "PH03.06",
+   "parent": "PH03-W1",
+   "level": "subtopic",
+   "name": "Level-ground projectile motion",
+   "descr": "Fixed ground frame, launch and landing at the same elevation. Time of flight, range, maximum height, and trajectory."
+  },
+  {
+   "code": "PH03.07",
+   "parent": "PH03-W3",
+   "level": "subtopic",
+   "name": "Projectile launch from a height",
+   "descr": "Horizontal or oblique launch in a fixed ground frame with a different launch and landing elevation. Use PH03.03 for an inclined landing surface."
+  },
+  {
+   "code": "PH03.08",
+   "parent": "PH03-W2",
+   "level": "subtopic",
+   "name": "Relative motion of projectiles",
+   "descr": "Relative displacement or velocity of airborne projectiles, meeting conditions, or moving launch/target frames when relative motion is essential."
   }
  ]
 }

@@ -110,7 +110,7 @@ export async function buildExportHtml(root, title) {
 			table.style.width = '100%';
 			const cols = document.createElement('colgroup');
 			for (let i = 0; i < 10; i++) {
-				const col = document.createElement('col'); col.style.width = i%2 ? '14%' : '6%'; cols.append(col);
+				const col = document.createElement('col'); col.style.width = i%2 ? '12%' : '8%'; cols.append(col);
 			}
 			table.append(cols);
 			const body = document.createElement('tbody'), line = document.createElement('tr');
@@ -118,10 +118,10 @@ export async function buildExportHtml(root, title) {
 			for (const shell of row.querySelectorAll('.key-shell')) {
 				const span = Math.max(1, Math.min(5, Number(shell.dataset.keySpan) || 1));
 				const number = document.createElement('td');
-				number.style.width = '6%'; number.style.verticalAlign = 'middle';
+				number.style.width = '8%'; number.style.verticalAlign = 'middle';
 				number.textContent = shell.querySelector('.key-number')?.textContent || '';
 				const cell = document.createElement('td');
-				cell.colSpan = span*2-1; cell.style.width = `${span * 20-6}%`;
+				cell.colSpan = span*2-1; cell.style.width = `${span * 20-8}%`;
 				cell.style.verticalAlign = 'middle'; cell.style.textAlign = 'center';
 				const value = shell.querySelector('.key-value');
 				if (value) cell.append(...value.childNodes);

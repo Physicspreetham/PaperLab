@@ -38,6 +38,25 @@ def test_json_evidence_and_no_three_topic_truncation():
     assert run_topics.parse_topics_output('{"required_topics":[{"number":1}]}', 296)["errors"]
 
 
+def test_classifier_catalog_distinguishes_mirror_theory_from_experiment(tmp_db):
+    catalog = dict(run_topics.build_topic_list())
+    numbers = {code: number for number, code in run_topics.topic_codes_by_number().items()}
+    assert "mirror equation" in catalog[numbers["PH29.02"]]
+    assert "experimental inference" in catalog[numbers["PH29.02"]]
+
+
+def test_classifier_retains_review_and_difficulty_reasons():
+    parsed = run_topics.parse_topics_output(json.dumps({
+        "required_topics": [{"number": 1, "evidence": "Applies mirror equation"}],
+        "difficulty": None,
+        "review_reason": "The orientation in the figure is unavailable",
+    }), 296)
+    assert parsed["numbers"] == [1]
+    assert parsed["difficulty"] is None
+    assert parsed["review_reason"] == "The orientation in the figure is unavailable"
+    assert not parsed["errors"]
+
+
 def test_atomic_assignment_review_and_human_protection(tmp_db):
     database.init_topics()
     conn = database.get_connection()

@@ -1,6 +1,6 @@
 """Node 3 runner: classify questions (difficulty + topics + suggestion).
 
-Text-only LLM job. Input per question: question.tex + solution.tex plus
+Multimodal LLM job. Input per question: question.tex + solution.tex and referenced diagrams plus
 the numbered 296-subtopic reference list. Output: topic indices in
 priority order, difficulty, optional suggestion -- written as src='auto'
 rows (human picks are never touched).
@@ -28,6 +28,7 @@ from teaching_order import select_primary, CLASSIFIER_VERSION
 from llm import get_llm, invoke_with_retry
 
 PROMPTS_DIR = Path(__file__).parent / "prompts"
+LEGACY_TOPIC_CODES = ("PH03.02",)
 
 # Politeness gap between consecutive LLM calls (seconds; env override).
 # Sequential bulk runs (20+ questions/paper) stay far from per-minute
@@ -41,8 +42,8 @@ DIFF_RE = re.compile(r"^DIFFICULTY:\s*(.+)$", re.IGNORECASE | re.MULTILINE)
 SUGG_RE = re.compile(r"^SUGGESTION:\s*(.+)$", re.IGNORECASE | re.MULTILINE)
 
 
-def build_topic_list() -> list[tuple[int, str]]:
-    """[(1-based number, 'Module › Chapter › ... › subtopic')] in seed order."""
+def build_topic_catalog() -> list[tuple[str, str]]:
+    """Return codes and prompt entries from one snapshot of the syllabus."""
     database.init_topics()
     conn = database.get_connection()
     try:
@@ -52,12 +53,11 @@ def build_topic_list() -> list[tuple[int, str]]:
     finally:
         conn.close()
     by_code = {r["code"]: r for r in rows}
+    boundaries = json.loads((PROMPTS_DIR / "topic_boundaries.json").read_text(encoding="utf-8"))
     out = []
-    n = 0
     for r in rows:
-        if r["level"] != "subtopic":
+        if r["level"] != "subtopic" or r["code"] in LEGACY_TOPIC_CODES:
             continue
-        n += 1
         parts, cur = [], r["code"]
         while cur is not None and cur in by_code:
             parts.append(by_code[cur]["name"])
@@ -65,8 +65,14 @@ def build_topic_list() -> list[tuple[int, str]]:
         path = " › ".join(reversed(parts))
         if r["descr"]:
             path += " | Scope: " + r["descr"]
-        out.append((n, path))
+        if r["code"] in boundaries:
+            path += " | Classification boundary: " + boundaries[r["code"]]
+        out.append((r["code"], path))
     return out
+
+
+def build_topic_list() -> list[tuple[int, str]]:
+    return [(number, path) for number, (_, path) in enumerate(build_topic_catalog(), 1)]
 
 
 def topic_codes_by_number() -> dict[int, str]:
@@ -76,7 +82,7 @@ def topic_codes_by_number() -> dict[int, str]:
     try:
         codes = [r["code"] for r in conn.execute(
             "SELECT code FROM topics WHERE level = 'subtopic' ORDER BY rowid"
-        ).fetchall()]
+        ).fetchall() if r["code"] not in LEGACY_TOPIC_CODES]
     finally:
         conn.close()
     return {i + 1: c for i, c in enumerate(codes)}
@@ -111,6 +117,12 @@ def parse_topics_output(text: str, n_topics: int) -> dict:
                       + "\nSUGGESTION: " + str(payload.get("suggestion") or "NONE"))
             result = parse_topics_output(legacy, n_topics)
             result["evidence"] = evidence
+            for field in ("review_reason", "difficulty_reason"):
+                value = payload.get(field)
+                if value is not None and (not isinstance(value, str) or not value.strip()):
+                    raise ValueError(f"{field} must be nonempty text or null")
+                if value is not None:
+                    result[field] = value.strip()
             return result
         except (ValueError, KeyError, TypeError) as exc:
             return {"numbers": [], "difficulty": None, "suggestion": None,
@@ -158,8 +170,36 @@ def parse_topics_output(text: str, n_topics: int) -> dict:
             "suggestion": suggestion, "errors": errors}
 
 
+def classification_figures(qdir, question_tex, solution_tex):
+    """Supply referenced diagrams, confined to this question's figure folder."""
+    import base64
+    import io
+    from PIL import Image
+    blocks = []
+    seen = set()
+    folder = (qdir / 'figures').resolve()
+    for side, text in [('Question', question_tex), ('Solution', solution_tex)]:
+        for filename in re.findall(r'\\includegraphics(?:\[[^\]]*\])?\{figures/([^}]+)\}', text):
+            if filename in seen:
+                continue
+            path = (folder / filename).resolve()
+            if path.parent != folder or not re.fullmatch(r'[qs]fig\d+\.png', filename):
+                raise ValueError('Invalid classification figure reference')
+            if not path.is_file():
+                raise ValueError(f'Classification figure missing: {filename}')
+            with Image.open(path) as source:
+                image = source.convert('RGB')
+                image.thumbnail((1600, 1600))
+                buffer = io.BytesIO()
+                image.save(buffer, format='PNG')
+            blocks.extend([{'type': 'text', 'text': f'{side} diagram: {filename}'},
+                           {'type': 'image_url', 'image_url': {'url': 'data:image/png;base64,' + base64.b64encode(buffer.getvalue()).decode('ascii')}}])
+            seen.add(filename)
+    return blocks
+
+
 def classify_question(paper_id: int, question_number: str,
-                      topic_lines: list[str] | None = None) -> dict:
+                      catalog: list[tuple[str, str]] | None = None, *, infer=None) -> dict:
     """Run the classifier for one question; write auto rows; return report."""
     from langchain_core.messages import HumanMessage, SystemMessage
 
@@ -178,9 +218,10 @@ def classify_question(paper_id: int, question_number: str,
         return {"ok": True, "numbers": [], "codes": [], "difficulty": None,
                 "suggestion": assignment["reason"], "errors": [],
                 "assignment": assignment, "elapsed_sec": 0.0}
-    if topic_lines is None:
-        topic_lines = [f"Topic {n} — {path}"
-                       for n, path in build_topic_list()]
+    if catalog is None:
+        catalog = build_topic_catalog()
+    topic_lines = [f"Topic {number} — {path}"
+                   for number, (_, path) in enumerate(catalog, 1)]
     system = (PROMPTS_DIR / "topic_prompt.md").read_text(encoding="utf-8")
     messages = [
         SystemMessage(content=system),
@@ -189,30 +230,40 @@ def classify_question(paper_id: int, question_number: str,
         HumanMessage(content=f"QUESTION {question_number}:\n{qtex}\n\n"
                      f"SOLUTION:\n{stex}"),
     ]
+    figures = classification_figures(qdir, qtex, stex)
+    if figures:
+        messages.append(HumanMessage(content=figures))
     t0 = time.time()
-    llm = get_llm()
-    response = invoke_with_retry(llm, messages)
+    response = invoke_with_retry(get_llm(), messages) if infer is None else infer(messages)
     elapsed = time.time() - t0
     text = getattr(response, "content", "") or ""
     parsed = parse_topics_output(text, len(topic_lines))
+    if "evidence" not in parsed:
+        parsed["errors"].append("Classifier must return structured topic evidence")
+    if parsed["difficulty"] and not parsed.get("difficulty_reason"):
+        parsed["errors"].append("Difficulty requires a reasoning explanation")
+        parsed["difficulty"] = None
     usage = getattr(response, "usage_metadata", None) or {}
     in_det = usage.get("input_token_details", None) or {}
     out_det = usage.get("output_token_details", None) or {}
-    database.log_token_usage(
-        paper_id, "topics",
-        input_tokens=usage.get("input_tokens", 0),
-        cache_read=in_det.get("cache_read", 0),
-        output_tokens=usage.get("output_tokens", 0),
-        reasoning_tokens=out_det.get("reasoning", 0),
-    )
+    if infer is None:
+        database.log_token_usage(
+            paper_id, "topics",
+            input_tokens=usage.get("input_tokens", 0),
+            cache_read=in_det.get("cache_read", 0),
+            output_tokens=usage.get("output_tokens", 0),
+            reasoning_tokens=out_det.get("reasoning", 0),
+        )
     qid = database.get_question_id(paper_id, question_number)
-    code_map = topic_codes_by_number()
-    codes = [code_map[v] for v in parsed["numbers"]]
+    codes = [catalog[number - 1][0] for number in parsed["numbers"]]
     assignment = select_primary(codes)
     # A malformed/partial reply cannot safely determine the latest concept.
     if parsed["errors"]:
         assignment.update(status="needs_review", primary=None,
                           reason="; ".join(parsed["errors"]))
+    elif parsed.get("review_reason"):
+        assignment.update(status="needs_review", primary=None,
+                          reason=parsed["review_reason"])
     database.save_topic_classification(qid, assignment, parsed, CLASSIFIER_VERSION)
     # Suggestion is write-only-when-spoken: auto never clears human text.
     # only_fill: a human difficulty grade is never overwritten.
@@ -298,7 +349,7 @@ def main(argv: list[str] | None = None) -> int:
     print(f"Node 3: {len(todo)} question(s) to classify")
     if not todo:
         return 0
-    topic_lines = [f"Topic {n} — {path}" for n, path in build_topic_list()]
+    catalog = build_topic_catalog()
     ok = errs = 0
     t0 = time.time()
     last_call = 0.0
@@ -307,7 +358,7 @@ def main(argv: list[str] | None = None) -> int:
         if gap > 0:
             time.sleep(gap)
         try:
-            rep = classify_question(p, q, topic_lines)
+            rep = classify_question(p, q, catalog)
         except Exception as exc:  # one bad question never stops the batch
             print(f"  [{p}/{q}] FAILED: {type(exc).__name__}: {exc}")
             errs += 1

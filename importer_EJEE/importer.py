@@ -665,6 +665,12 @@ def valid_classification(report):
     return bool(report.get('difficulty') and (report.get('codes') or report.get('suggestion') or reviewed_gap) and not report.get('errors'))
 
 
+def declined_classification(report):
+    """The classifier deliberately returned needs_review with a reason (no API/tool error)."""
+    assignment = report.get('assignment') or {}
+    return bool(assignment.get('status') == 'needs_review' and assignment.get('reason') and not report.get('errors'))
+
+
 def reviewed_crops(cfg):
     explicit=json.loads((ROOT / cfg['reviewed_crops']).read_text(encoding='utf-8')) if cfg.get('reviewed_crops') else []
     local = ROOT / cfg['run_dir'] / 'manual_crop_reviews.json' if cfg.get('run_dir') else None
@@ -769,14 +775,23 @@ def classify(cfg, run):
             previous['ok'] = True
             dump(run / 'progress.json', progress)
             continue
+        if previous.get('needs_review'):  # a deliberate decline is kept, not retried on resume
+            continue
         for attempt in range(2):
             report = topic_runner.classify_question(manifest['paper_id'], number, catalog)
             report['ok'] = bool(report.get('ok') and valid_classification(report))
             progress['node3'][number] = report
             dump(run / 'progress.json', progress)
-            if report['ok']: break
+            if report['ok'] or declined_classification(report): break
         print(f'Node 3 {number}: {report}', flush=True)
-        if not report['ok']: incomplete.append(number)
+        if not report['ok']:
+            if declined_classification(report):
+                # The classifier refused on purpose (e.g. answer key only, no worked solution).
+                # The question is still converted; flag it for a human instead of stopping the import.
+                progress['node3'][number] = {**report, 'needs_review': True}
+                dump(run / 'progress.json', progress)
+            else:
+                incomplete.append(number)
         time.sleep(1)
     if incomplete:
         raise RuntimeError('Classification needs review for questions ' + ', '.join(incomplete) +
@@ -929,7 +944,8 @@ def verify(cfg, run):
             has_solution = bool(item['solution_rows']) and cfg.get('content_mode') != 'key'
             errors.extend(f'{item["number"]}: {e}' for e in validate_item(pid, item['number'], has_solution))
             classification = progress['node3'].get(item['number'], {})
-            allowed_skip = item['number'] in cfg.get('skip_classification_questions', ()) and classification.get('skipped')
+            allowed_skip = (item['number'] in cfg.get('skip_classification_questions', ()) and classification.get('skipped')) \
+                or classification.get('needs_review')
             if not classification.get('ok') and not allowed_skip: errors.append(f'{item["number"]}: Node 3 incomplete')
             for side in ('question', 'solution'):
                 for row in item[f'{side}_rows']:

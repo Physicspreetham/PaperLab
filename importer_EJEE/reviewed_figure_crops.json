@@ -58,5 +58,525 @@
       1298
     ],
     "reason": "Reviewed against complete original soap-bubble solution: retain both bubbles, all force arrows, pressure/radius labels and Fig. 1 caption."
+  },
+  {
+    "group": "pf-alt-4948",
+    "filename": "sfig1.png",
+    "source_body_sha256": "041773ee157c8cd74290b1439b95e0f18e3bcbe799ea0667244305b9cfa2ee84",
+    "source_pixel_box": [
+      245,
+      795,
+      670,
+      1050
+    ],
+    "reason": "Reviewed source: retain complete heat-flow diagram, arrows and labels; exclude surrounding handwritten explanation."
+  },
+  {
+    "group": "pf-alt-4948",
+    "filename": "sfig2.png",
+    "source_body_sha256": "96df61adebd8b5752133a1b449aac774647006b448e043b2f4a87156ccb83079",
+    "source_pixel_box": [
+      25,
+      50,
+      840,
+      335
+    ],
+    "reason": "Reviewed source: retain complete heat-flow diagram, arrows and labels; exclude surrounding handwritten explanation."
+  },
+  {
+    "group": "pf-alt-4948",
+    "filename": "sfig3.png",
+    "source_body_sha256": "96df61adebd8b5752133a1b449aac774647006b448e043b2f4a87156ccb83079",
+    "source_pixel_box": [
+      150,
+      1160,
+      510,
+      1422
+    ],
+    "reason": "Reviewed source: retain complete heat-flow diagram, arrows and labels; exclude surrounding handwritten explanation."
+  },
+  {
+    "group": "pf-8-747",
+    "filename": "sfig1.png",
+    "source_body_sha256": "b52b1ec2f60a1c8a7df1c5aceaf3735cdd80aee575cd2803805eb26a1bf27168",
+    "source_pixel_box": [
+      45,
+      670,
+      1210,
+      1300
+    ],
+    "reason": "Reviewed complete red-framed thermal plate diagram with all arrows, labels and thickness dimension. Include full notebook rules so background lines do not touch crop edges; exclude explanatory handwriting."
+  },
+  {
+    "group": "uta-2-489",
+    "filename": "qfig1.png",
+    "source_body_sha256": "68436860b962b18995eda0d6fb83796ce18b5660c825728fe0f35e90679ef40c",
+    "source_pixel_box": [
+      260,
+      330,
+      720,
+      710
+    ],
+    "reason": "Reviewed full temperature-time graph including -30 label and complete vertical axis; exclude statement and answer options."
+  },
+  {
+    "group": "uta-3-443",
+    "filename": "sfig1.png",
+    "source_body_sha256": "e676e09ec93ce242515e595a765c555f44ecd36c594f3e1981508f17da4fa2cd",
+    "source_pixel_box": [
+      8,
+      153,
+      515,
+      514
+    ],
+    "reason": "Reviewed complete original diagram with all node/temperature/resistance and dimension labels; exclude surrounding explanation and options."
+  },
+  {
+    "group": "resource-12824",
+    "filename": "qfig1.png",
+    "source_body_sha256": "ade3e36f24c68e0185e86a64ad217483d3de041315425b0bce52ea8ed4ab50b4",
+    "source_pixel_box": [
+      1060,
+      75,
+      2074,
+      555
+    ],
+    "reason": "Reviewed complete original diagram with all node/temperature/resistance and dimension labels; exclude surrounding explanation and options."
+  },
+  {
+    "group": "uta-1-497",
+    "filename": "qfig1.png",
+    "source_body_sha256": "b24664d70514442aa1c801558dde8cfc2cf8ef264143bec40158cabf835d3973",
+    "source_pixel_box": [
+      230,
+      245,
+      1340,
+      645
+    ],
+    "reason": "Reviewed against complete original source: preserve all diagram labels, axes and dimensions."
+  },
+  {
+    "group": "uta-3-444",
+    "filename": "qfig1.png",
+    "source_body_sha256": "05d3bf877af23e6ed1697c258751774e5b45bb4a84b8f118032da555696fc4b0",
+    "source_pixel_box": [
+      360,
+      320,
+      1150,
+      840
+    ],
+    "reason": "Reviewed against complete original source: preserve all diagram labels, axes and dimensions."
+  },
+  {
+    "group": "resource-12818",
+    "filename": "qfig1.png",
+    "source_body_sha256": "cceee9433529fd1db5d9b3d2409edc676f90af9f199cf2857eb2ab29a0423067",
+    "source_pixel_box": [
+      2120,
+      5,
+      2730,
+      510
+    ],
+    "reason": "Reviewed against complete original source: preserve all diagram labels, axes and dimensions.",
+    "source_keep_regions": [
+      [
+        2180,
+        5,
+        2730,
+        430
+      ],
+      [
+        2120,
+        430,
+        2730,
+        510
+      ]
+    ]
+  },
+  {
+    "group": "fiitjee-AITS-FT-III-2-11",
+    "filename": "qfig1.png",
+    "source_body_sha256": "b0c8cb26fe41b1111501113e45e03382ea94eb6352716bc649c4c25a8aa7357e",
+    "source_pixel_box": [
+      45,
+      730,
+      745,
+      895
+    ],
+    "reason": "Reviewed against complete original source: preserve all diagram labels, axes and dimensions."
+  },
+  {
+    "group": "fiitjee-AITS-OT-I-2-3",
+    "filename": "qfig1.png",
+    "source_body_sha256": "f10cef717f4b0ea88ceacb18db0f83104042ad8294ec08a53798ddaaad4b49f3",
+    "source_pixel_box": [
+      1700,
+      10,
+      2590,
+      280
+    ],
+    "reason": "Reviewed against complete original source: preserve all diagram labels, axes and dimensions."
+  },
+  {
+    "group": "fiitjee-AITS-OT-I-2-3",
+    "filename": "qfig2.png",
+    "source_body_sha256": "f10cef717f4b0ea88ceacb18db0f83104042ad8294ec08a53798ddaaad4b49f3",
+    "source_pixel_box": [
+      240,
+      350,
+      2210,
+      1470
+    ],
+    "reason": "Reviewed against complete original source: preserve all diagram labels, axes and dimensions."
+  },
+  {
+    "group": "fiitjee-AITS-PT-II-2-17",
+    "filename": "qfig1.png",
+    "source_body_sha256": "2c1ac26b6dea1f1a151b2154b3912f689d62586eafc7c6899804f3e0dc21b982",
+    "source_pixel_box": [
+      1270,
+      130,
+      2540,
+      730
+    ],
+    "reason": "Reviewed against complete original source: preserve all diagram labels, axes and dimensions."
+  },
+  {
+    "group": "fiitjee24-FT-VIII-2-11",
+    "filename": "qfig1.png",
+    "source_body_sha256": "7835f7b6b71d96ea7231478a1eb5df51a57f2a29376fe1e093215067900cd9bf",
+    "source_pixel_box": [
+      1370,
+      5,
+      2680,
+      365
+    ],
+    "reason": "Reviewed against complete original source: preserve all diagram labels, axes and dimensions.",
+    "source_keep_regions": [
+      [
+        1480,
+        5,
+        2680,
+        280
+      ],
+      [
+        1370,
+        280,
+        2680,
+        365
+      ]
+    ]
+  },
+  {
+    "group": "fiitjee24-PT-II-1-3",
+    "filename": "qfig1.png",
+    "source_body_sha256": "6670ab700123d847ebff58ebb8f23e7d2ab5af3a4e52f542e8e491fb2c867cdd",
+    "source_pixel_box": [
+      265,
+      300,
+      1040,
+      880
+    ],
+    "reason": "Reviewed against complete original source: preserve all diagram labels, axes and dimensions."
+  },
+  {
+    "group": "gta26-06-P2-23",
+    "filename": "qfig1.png",
+    "source_body_sha256": "493486f9162c6916086006d31224fde01899b3efc05cc2ed5a081b55eeb2210f",
+    "source_pixel_box": [
+      870,
+      930,
+      2190,
+      1790
+    ],
+    "reason": "Reviewed against complete original source: preserve all diagram labels, axes and dimensions."
+  },
+  {
+    "group": "allenadv-10-19",
+    "filename": "qfig1.png",
+    "source_body_sha256": "dd0bffa1e8b0c16a9b0698747786be7a265ed21113225aab5f6995a6c15315a7",
+    "source_pixel_box": [
+      570,
+      255,
+      1090,
+      625
+    ],
+    "reason": "Reviewed against complete original source: preserve all diagram labels, axes and dimensions."
+  },
+  {
+    "group": "allenadv-10-48",
+    "filename": "qfig1.png",
+    "source_body_sha256": "76deab2a2558c0bf5506d6b0c9bd267751af318c9c9ed3903b967c4769db1c52",
+    "source_pixel_box": [
+      550,
+      195,
+      910,
+      545
+    ],
+    "reason": "Reviewed against complete original source: preserve all diagram labels, axes and dimensions."
+  },
+  {
+    "group": "resource-12404",
+    "filename": "qfig1.png",
+    "source_body_sha256": "6b72ab8e70c168e77747a655d3eeb1afc24cf4d54a327deed118825e39749d0e",
+    "source_pixel_box": [
+      250,
+      405,
+      930,
+      1008
+    ],
+    "reason": "Reviewed complete overhead-projector diagram: preserve Screen, Mirror, M, lens, P, P-prime, full rays and base; exclude preceding question text and column divider."
+  },
+  {
+    "group": "resource-11851",
+    "filename": "qfig1.png",
+    "source_body_sha256": "19d44049d803d595113f5a7d2f2fbf9c8f1657a96aeca9cdf39a2ab224404f9a",
+    "source_pixel_box": [
+      1044,
+      0,
+      2046,
+      827
+    ],
+    "reason": "Visually reviewed electrostatics diagram crop; retain all diagram labels and exclude problem text, choices and key."
+  },
+  {
+    "group": "resource-11891",
+    "filename": "qfig1.png",
+    "source_body_sha256": "b6810662f9de51c7e13349092422611ae419a1eb255ec19f9afbb394a8b6d9ea",
+    "source_pixel_box": [
+      1360,
+      0,
+      2206,
+      658
+    ],
+    "reason": "Visually reviewed electrostatics diagram crop; retain all diagram labels and exclude problem text, choices and key."
+  },
+  {
+    "group": "resource-11922",
+    "filename": "qfig1.png",
+    "source_body_sha256": "070e1d100e8ed2cfe8e14c68d6cf3f33245f32a339e175034480b6287191feed",
+    "source_pixel_box": [
+      943,
+      0,
+      1848,
+      547
+    ],
+    "reason": "Visually reviewed electrostatics diagram crop; retain all diagram labels and exclude problem text, choices and key."
+  },
+  {
+    "group": "uta-3-493",
+    "filename": "qfig1.png",
+    "source_body_sha256": "a0348c83cba36b71093b143cad620c5dfb80a9f5126361ec30cb473e69716a16",
+    "source_pixel_box": [
+      487,
+      212,
+      1052,
+      759
+    ],
+    "reason": "Visually verified diagram crop from original Electrostatics image."
+  },
+  {
+    "group": "jd-electrostatics-163",
+    "filename": "qfig1.png",
+    "source_body_sha256": "638503c6cec5dca44ea75438ae07c378ee6b4afe0fb9aa076b0c0ce1ccb1c5f9",
+    "source_pixel_box": [
+      1056,
+      157,
+      1784,
+      683
+    ],
+    "reason": "Visually verified diagram crop from original Electrostatics image."
+  },
+  {
+    "group": "jd-electrostatics-163",
+    "filename": "qfig2.png",
+    "source_body_sha256": "638503c6cec5dca44ea75438ae07c378ee6b4afe0fb9aa076b0c0ce1ccb1c5f9",
+    "source_pixel_box": [
+      230,
+      690,
+      2143,
+      1485
+    ],
+    "reason": "Visually verified diagram crop from original Electrostatics image."
+  },
+  {
+    "group": "sbtel-ws2-2-6",
+    "filename": "sfig1.png",
+    "source_body_sha256": "54766171bfe90b3cbb01b9c96a285626d8aa0cd594717376e4b76e2ecce88440",
+    "source_pixel_box": [
+      60,
+      323,
+      1168,
+      623
+    ],
+    "reason": "Visually verified diagram crop from original Electrostatics image."
+  },
+  {
+    "group": "sbtel-pyq-12-0-14",
+    "filename": "sfig1.png",
+    "source_body_sha256": "fe55b005aef967c180371b757337850cf30103040300c80ccc47d8605a659345",
+    "source_pixel_box": [
+      95,
+      139,
+      1167,
+      989
+    ],
+    "reason": "Visually verified diagram crop from original Electrostatics image."
+  },
+  {
+    "group": "rsmag-c4I26",
+    "filename": "qfig1.png",
+    "source_body_sha256": "88930d4b52c89cff0a42fd20de5eddc145e3ccd990af79919770b7f41d70cc9c",
+    "source_pixel_box": [
+      25,
+      352,
+      1620,
+      1008
+    ],
+    "reason": "Keep both complete AC circuits and labels (a) and (b), excluding the prompt and worked answer."
+  },
+  {
+    "group": "sbtmg-5-41",
+    "filename": "qfig1.png",
+    "source_body_sha256": "fc71503f5f9bb7849d59c147ebb1daba70bdae594441792015b423a101aec407",
+    "source_pixel_box": [
+      1033,
+      322,
+      1738,
+      972
+    ],
+    "reason": "Visually verified diagram crop from original EMI image."
+  },
+  {
+    "group": "sbtmg-5-41",
+    "filename": "sfig1.png",
+    "source_body_sha256": "05969bfaac2596ec493d02b1c6e8f880eda64c33c05e9de4d8b20410b459f6d2",
+    "source_pixel_box": [
+      902,
+      1324,
+      1762,
+      2049
+    ],
+    "reason": "Visually verified diagram crop from original EMI image."
+  },
+  {
+    "group": "em-19-24",
+    "filename": "qfig3.png",
+    "source_body_sha256": "8e197f4837a3d6e3369c531ba1db9055ba403fd386963f751adb6cdcf9eff7ed",
+    "source_pixel_box": [
+      274,
+      588,
+      789,
+      1045
+    ],
+    "reason": "Visually verified diagram crop from original EMI image."
+  },
+  {
+    "group": "em-19-24",
+    "filename": "qfig4.png",
+    "source_body_sha256": "8e197f4837a3d6e3369c531ba1db9055ba403fd386963f751adb6cdcf9eff7ed",
+    "source_pixel_box": [
+      1057,
+      588,
+      1648,
+      1051
+    ],
+    "reason": "Visually verified diagram crop from original EMI image."
+  },
+  {
+    "group": "em-19-24",
+    "filename": "qfig5.png",
+    "source_body_sha256": "8e197f4837a3d6e3369c531ba1db9055ba403fd386963f751adb6cdcf9eff7ed",
+    "source_pixel_box": [
+      287,
+      1051,
+      797,
+      1475
+    ],
+    "reason": "Visually verified diagram crop from original EMI image."
+  },
+  {
+    "group": "em-19-24",
+    "filename": "qfig6.png",
+    "source_body_sha256": "8e197f4837a3d6e3369c531ba1db9055ba403fd386963f751adb6cdcf9eff7ed",
+    "source_pixel_box": [
+      1062,
+      1051,
+      1667,
+      1475
+    ],
+    "reason": "Visually verified diagram crop from original EMI image."
+  },
+  {
+    "group": "resource-12280",
+    "filename": "qfig1.png",
+    "source_body_sha256": "cb59d4d8835156766ebfdd789c0c4bc7abebe600fc9ebb7b899efef257799061",
+    "source_pixel_box": [
+      895,
+      0,
+      1744,
+      347
+    ],
+    "reason": "Visually verified diagram crop from original EMI image."
+  },
+  {
+    "group": "rsmag-c3_M_30",
+    "filename": "qfig1.png",
+    "source_body_sha256": "5009f92dd6ef76b848588d841280587d8e8bbae517fd3f4a9bcb4bd044952f3f",
+    "source_pixel_box": [
+      320,
+      676,
+      1087,
+      1365
+    ],
+    "reason": "Reviewed conductor diagram and individual graph choices A\u2013D in source order."
+  },
+  {
+    "group": "rsmag-c3_M_30",
+    "filename": "qfig2.png",
+    "source_body_sha256": "5009f92dd6ef76b848588d841280587d8e8bbae517fd3f4a9bcb4bd044952f3f",
+    "source_pixel_box": [
+      127,
+      1413,
+      688,
+      1929
+    ],
+    "reason": "Reviewed conductor diagram and individual graph choices A\u2013D in source order."
+  },
+  {
+    "group": "rsmag-c3_M_30",
+    "filename": "qfig3.png",
+    "source_body_sha256": "5009f92dd6ef76b848588d841280587d8e8bbae517fd3f4a9bcb4bd044952f3f",
+    "source_pixel_box": [
+      900,
+      1413,
+      1464,
+      1929
+    ],
+    "reason": "Reviewed conductor diagram and individual graph choices A\u2013D in source order."
+  },
+  {
+    "group": "rsmag-c3_M_30",
+    "filename": "qfig4.png",
+    "source_body_sha256": "5009f92dd6ef76b848588d841280587d8e8bbae517fd3f4a9bcb4bd044952f3f",
+    "source_pixel_box": [
+      127,
+      1948,
+      688,
+      2464
+    ],
+    "reason": "Reviewed conductor diagram and individual graph choices A\u2013D in source order."
+  },
+  {
+    "group": "rsmag-c3_M_30",
+    "filename": "qfig5.png",
+    "source_body_sha256": "5009f92dd6ef76b848588d841280587d8e8bbae517fd3f4a9bcb4bd044952f3f",
+    "source_pixel_box": [
+      900,
+      1948,
+      1464,
+      2464
+    ],
+    "reason": "Reviewed conductor diagram and individual graph choices A\u2013D in source order."
   }
 ]

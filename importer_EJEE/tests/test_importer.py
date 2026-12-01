@@ -107,3 +107,26 @@ def test_node3_can_report_a_genuine_taxonomy_gap():
     assert valid_classification({'codes': [], 'difficulty': 'Medium', 'suggestion': 'Numerical integration', 'errors': []})
     assert not valid_classification({'codes': [], 'difficulty': 'Medium', 'suggestion': None, 'errors': []})
     assert not valid_classification({'codes': ['PH01.01'], 'difficulty': None, 'errors': []})
+
+
+def test_classifier_decline_flags_review_without_stopping_the_import(tmp_path, monkeypatch):
+    import sys
+    from types import SimpleNamespace
+    import importer
+    declined = {'ok': False, 'codes': [], 'difficulty': None, 'errors': [],
+                'assignment': {'status': 'needs_review', 'reason': 'answer key only, no worked solution'}}
+    calls = []
+    def classify_question(pid, number, catalog):
+        calls.append(number)
+        return dict(declined) if number == '2' else {'ok': True, 'codes': ['PH01.01'], 'difficulty': 'Easy', 'errors': []}
+    monkeypatch.setitem(sys.modules, 'run_topics', SimpleNamespace(classify_question=classify_question))
+    (tmp_path / 'manifest.json').write_text(json.dumps({'paper_id': 1, 'items': [{'number': '1'}, {'number': '2'}], 'config': {}}), encoding='utf-8')
+    progress = {'questions': {'1': {'ok': True}, '2': {'ok': True}}, 'node3': {}}
+    (tmp_path / 'progress.json').write_text(json.dumps(progress), encoding='utf-8')
+    monkeypatch.setattr(importer.time, 'sleep', lambda s: None)
+    importer.classify({'tagging_mode': 'ai'}, tmp_path)  # must not raise
+    saved = json.loads((tmp_path / 'progress.json').read_text(encoding='utf-8'))['node3']
+    assert saved['1']['ok'] and saved['2']['needs_review'] and not saved['2']['ok']
+    assert calls == ['1', '2']  # a deliberate decline is not retried
+    importer.classify({'tagging_mode': 'ai'}, tmp_path)  # resume leaves it alone
+    assert calls == ['1', '2']

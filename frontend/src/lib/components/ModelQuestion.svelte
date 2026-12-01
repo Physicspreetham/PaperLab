@@ -13,6 +13,7 @@
 	let error = $state('');
 	let live = true;
 	const details = $derived(question ?? item);
+	const primaryTopic = $derived(question?.topics?.[0]);
 	const source = $derived(paper ?? item.paper ?? item);
 
 	async function load() {
@@ -71,13 +72,16 @@
 		<button type="button" class="pl-btn" onclick={load}>Retry</button>
 	{:else if question}
 		<div class="topics">
-			<strong>Tagging</strong>
-			{#each question.topics ?? [] as topic (topic.code)}
-				<span>{topic.path || topic.name || topic.code}{topic.auto ? ' (auto)' : ''}</span>
+			<strong>Assigned subtopic</strong>
+			{#if primaryTopic}
+				<span>{primaryTopic.path || primaryTopic.name || primaryTopic.code}{primaryTopic.auto ? ' (auto)' : ''}</span>
 			{:else}
 				<span class="pl-sub">Untagged</span>
-			{/each}
+			{/if}
 		</div>
+		{#if question.source_tags?.length}
+			<p class="pl-sub">EJEE tags: {question.source_tags.join(' · ')}</p>
+		{/if}
 		<div class="statement">
 			<svelte:boundary>
 				<Segments segments={question.question} zoomable />

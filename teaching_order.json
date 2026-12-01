@@ -1,5 +1,5 @@
 {
-  "version": "nucleus-2026-28-rev-22-june-v1",
+  "version": "nucleus-2026-28-rev-22-june-v2",
   "source": "Rev_Jr_Super_60_Nucleus_Teaching_&_Test_Schedule_2026_28_@_22nd.pdf",
   "policy": "Rank is completion of first teaching slot, never revision/test dates. Shared slots tie and require review. Unverified or combined scope requires review.",
   "topics": {
@@ -119,7 +119,7 @@
     "PH03.02": {
       "name": "Projectile motion: oblique projectile from ground, from a height, from a moving frame; 3D projectiles",
       "mapping_status": "needs_review",
-      "reason": "No exact teaching slot verified; broad or combined concepts may require splitting."
+      "reason": "Legacy mixed projectile code; replaced for automatic classification by PH03.06, PH03.07 and PH03.08. Existing links retain their original meaning."
     },
     "PH03.03": {
       "name": "Projectile motion on an inclined plane",
@@ -2390,6 +2390,33 @@
       "taught_from": "2027-01-29",
       "taught_until": "2027-01-29",
       "source_page": 21
+    },
+    "PH03.06": {
+      "name": "Level-ground projectile motion",
+      "mapping_status": "verified",
+      "teaching_rank": 20260507,
+      "taught_from": "2026-05-04",
+      "taught_until": "2026-05-07",
+      "source_page": 3,
+      "reason": "Explicit teaching rows in the Nucleus schedule."
+    },
+    "PH03.07": {
+      "name": "Projectile launch from a height",
+      "mapping_status": "verified",
+      "teaching_rank": 20260512,
+      "taught_from": "2026-05-11",
+      "taught_until": "2026-05-12",
+      "source_page": 3,
+      "reason": "Explicit teaching rows in the Nucleus schedule."
+    },
+    "PH03.08": {
+      "name": "Relative motion of projectiles",
+      "mapping_status": "verified",
+      "teaching_rank": 20260522,
+      "taught_from": "2026-05-22",
+      "taught_until": "2026-05-22",
+      "source_page": 4,
+      "reason": "Explicit teaching rows in the Nucleus schedule."
     }
   }
 }

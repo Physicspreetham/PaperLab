@@ -33,6 +33,13 @@ def store():
     return {'root':root,'db':db,'outputs':root/'Outputs','data':root/'data'}
 
 
+def exists():
+    """True when the textbook library database already exists (never creates it)."""
+    import directory_manager
+    root = Path(os.environ.get('PAPERLAB_EJEE_LIBRARY_ROOT', Path(directory_manager.DATA_ROOT)/'ejee_library')).resolve()
+    return (root/'paperlab.db').is_file()
+
+
 def connect():
     c=sqlite3.connect(store()['db'],timeout=30);c.row_factory=sqlite3.Row
     return c

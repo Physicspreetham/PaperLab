@@ -6,6 +6,24 @@ import pytest
 import run_topics
 
 
+def test_classification_supplies_referenced_diagrams_and_rejects_missing_files(tmp_path):
+    import base64
+    import io
+    from PIL import Image
+    folder = tmp_path / 'figures'; folder.mkdir()
+    Image.new('RGB', (2000, 300), 'blue').save(folder / 'qfig1.png')
+    tex = r'\includegraphics[width=\linewidth]{figures/qfig1.png}'
+    blocks = run_topics.classification_figures(tmp_path, tex, tex)
+    assert len(blocks) == 2  # duplicate reference sent only once
+    data = base64.b64decode(blocks[1]['image_url']['url'].split(',', 1)[1])
+    with Image.open(io.BytesIO(data)) as image:
+        assert image.width == 1600
+    with pytest.raises(ValueError, match='missing'):
+        run_topics.classification_figures(tmp_path, r'\includegraphics{figures/sfig1.png}', '')
+    with pytest.raises(ValueError, match='Invalid'):
+        run_topics.classification_figures(tmp_path, r'\includegraphics{figures/../../secret.png}', '')
+
+
 def test_parse_full_reply():
     out = run_topics.parse_topics_output(
         "TOPICS: 42, 117\nDIFFICULTY: Medium\nSUGGESTION: NONE", 296)
@@ -43,8 +61,8 @@ def test_topic_list_stable_and_numbered(tmp_db):
 
     _db.init_topics()
     lines = run_topics.build_topic_list()
-    assert len(lines) == 296
-    assert [n for n, _ in lines] == list(range(1, 297))
+    assert len(lines) == 298
+    assert [n for n, _ in lines] == list(range(1, 299))
     assert "Vectors" in lines[0][1]  # tree order, paths carry context
     assert any("Friction" in p for _, p in lines)
 

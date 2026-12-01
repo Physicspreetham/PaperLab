@@ -19,3 +19,11 @@ To verify a mapping, edit the entry's `taught_from`, `taught_until`, `teaching_r
 A full reclassification can be run with `python run_topics.py --refill` using the application's configured model. This invokes the model and incurs normal usage. Missing solutions go directly to review. The migration itself makes no model calls.
 
 The teaching schedule is an institutional ordering source, not a statement that every listed topic is currently in the official JEE Advanced syllabus. Syllabus eligibility should be managed separately.
+
+## Projectile catalog and automated trials
+
+Chapter PH03 separates level-ground projectile motion (PH03.06), launch from a height (PH03.07), and relative projectile motion (PH03.08). The syllabus groups these into level-ground, height and incline, and relative-motion weeks. The schedule establishes the teaching order independently of week codes. Legacy PH03.02 links retain their broad meaning and the automatic classifier excludes that code from new selections.
+
+For future splits, separate codes when the source schedule explicitly teaches distinct concepts in different slots. Use a classification boundary when two codes overlap in vocabulary but cover different reasoning steps. Leave a combined code unranked when the schedule does not establish its scope or order. Preserve existing code meanings so archived tags remain interpretable.
+
+Run `python -m pytest tests/test_tagging_trials.py -q` for deterministic trials through the production classifier and a temporary database. To evaluate the configured model against the same worked questions, set `PAPERLAB_LIVE_TAGGING_TRIAL=1` and run the same command. This sends only the synthetic trial questions and the syllabus catalog to the configured model. The trial checks the primary code, candidate codes, difficulty, and saved link. A passing sample is evidence for those cases and that model configuration.

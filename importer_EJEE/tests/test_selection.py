@@ -150,3 +150,15 @@ def test_results_and_snapshot_follow_source_then_syllabus_order(source):
     ids=list(reversed(got[:5]))
     snap=selection.snapshot(ids)
     assert [item['question_rows'][0]['id'] for item in snap['items']]==[i for i in got if i in set(ids)]
+
+
+def test_text_search_needs_every_word_ignores_hyphens_and_matches_subtopic_names(source):
+    with sqlite3.connect(source) as c:
+        topic_id,topic_name=c.execute("SELECT r.topic_id,n.name FROM resources r JOIN nodes n ON n.id=r.topic_id WHERE r.id=67766").fetchone()
+        c.execute("UPDATE resources SET title='alpha beta-gamma card',tags='' WHERE id=67766")
+    ids=lambda q:[r['id'] for r in selection.search({'q':q},0,100)['items']]
+    assert ids('gamma alpha')==[67766]          # words need not be adjacent or in order
+    assert ids('beta gamma')==[67766]           # "beta-gamma" matches "beta gamma"
+    assert ids('alpha missingword')==[]         # every word must match
+    word=next(w for w in topic_name.replace('-',' ').split() if len(w)>4)
+    assert 67766 in ids(f'alpha {word}')        # a subtopic-name word counts for the card's topic

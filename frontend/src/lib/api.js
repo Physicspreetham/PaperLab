@@ -247,6 +247,7 @@ export const api = {
 		const q = new URLSearchParams();
 		for (const [key, vals] of Object.entries(filters)) {
 			if (key === 'include_supporting') { q.set(key, String(!!vals)); continue; }
+			if (key === 'text') { if (String(vals ?? '').trim()) q.set('q', String(vals).trim()); continue; }
 			for (const v of vals ?? []) q.append(key, v);
 		}
 		q.set('limit', limit);

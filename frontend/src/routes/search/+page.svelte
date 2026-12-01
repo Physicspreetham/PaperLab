@@ -1,5 +1,5 @@
 <script>
-	import { onMount } from 'svelte';
+	import { onMount, untrack } from 'svelte';
 	import { api } from '$lib/api.js';
 	import FilterDropdown from '$lib/components/FilterDropdown.svelte';
 	import TopicTreePicker from '$lib/components/TopicTreePicker.svelte';
@@ -30,6 +30,13 @@
 	let reqId = $state(0);
 
 	const activeCount = $derived(activeFilterCount(filters));
+	// Word search: applied shortly after typing stops (or on Enter) so each keystroke is not a request.
+	let textDraft = $state(stored?.filters?.text ?? '');
+	let textTimer;
+	function applyText() { clearTimeout(textTimer); const next = textDraft.trim(); if (next !== (filters.text ?? '')) filters.text = next; }
+	function typed() { clearTimeout(textTimer); textTimer = setTimeout(applyText, 450); }
+	// Follow external changes (Clear all, restored state) without fighting the user's typing.
+	$effect(() => { const external = filters.text ?? ''; if (external !== untrack(() => textDraft).trim()) textDraft = external; });
 	const shown = $derived(items.length);
 
 	const facetOpts = $derived.by(() => {
@@ -134,6 +141,9 @@
 {#snippet tools()}
 <h1>Search questions</h1>
 
+<form class="wordsearch" role="search" onsubmit={(e) => { e.preventDefault(); applyText(); }}>
+	<input type="search" bind:value={textDraft} oninput={typed} maxlength="200" placeholder="Search words in question text…" aria-label="Search words in question text" />
+</form>
 <div class="bar" role="group" aria-label="Question filters">
 	<FilterDropdown label="Type" options={facetOpts.qtype} bind:selected={filters.qtype} format={qtypeLabel} />
 	<FilterDropdown label="Difficulty" options={facetOpts.difficulty} bind:selected={filters.difficulty} />
@@ -175,6 +185,8 @@
 <style>
 	h1 { font-size: 1.1rem; margin: 0 0 8px; }
 	.bar { display: flex; flex-wrap: wrap; gap: 8px; }
+	.wordsearch { margin: 0 0 8px; }
+	.wordsearch input { box-sizing: border-box; width: 100%; padding: 8px 10px; font: inherit; color: inherit; background: var(--pl-surface); border: 1px solid var(--pl-line); border-radius: 6px; }
 	.clear-all { border: 1px solid var(--pl-line); border-radius: 3px; background: none; color: var(--pl-seal); padding: 4px; }
 	.count, .pl-sub { font-size: 0.8rem; }
 </style>

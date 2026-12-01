@@ -12,11 +12,11 @@ export const PAGE_SIZE = 15;
 export const FILTER_KEYS = ['qtype', 'difficulty', 'exam', 'institute', 'year', 'topic'];
 
 export function defaultFilters() {
-	return { qtype: [], difficulty: [], exam: [], institute: [], year: [], topic: [], include_supporting: false };
+	return { qtype: [], difficulty: [], exam: [], institute: [], year: [], topic: [], include_supporting: false, text: '' };
 }
 
 export function activeFilterCount(filters) {
-	return FILTER_KEYS.reduce((n, k) => n + (filters?.[k]?.length ?? 0), 0);
+	return FILTER_KEYS.reduce((n, k) => n + (filters?.[k]?.length ?? 0), 0) + (String(filters?.text ?? '').trim() ? 1 : 0);
 }
 
 export function loadSearchState() {
@@ -27,6 +27,7 @@ export function loadSearchState() {
 		const s = JSON.parse(raw);
 		if (!s || typeof s !== 'object') return null;
 		const filters = { ...defaultFilters(), ...(s.filters ?? {}) };
+		filters.text = typeof filters.text === 'string' ? filters.text : '';
 		for (const k of FILTER_KEYS) {
 			if (!Array.isArray(filters[k])) filters[k] = [];
 			filters[k] = filters[k].map(String);

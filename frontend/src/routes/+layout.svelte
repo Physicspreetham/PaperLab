@@ -21,6 +21,21 @@
 		document.documentElement.dataset.theme = $theme;
 	});
 
+	onMount(() => {
+		function enterReaderFullscreen(event) {
+			if (event.defaultPrevented || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+			const link = event.target.closest?.('a[href]');
+			if (!link || link.hasAttribute('download') || (link.target && link.target !== '_self')) return;
+			const destination = new URL(link.href, window.location.href);
+			if (destination.origin !== window.location.origin || !['/search', '/cart'].includes(destination.pathname)) return;
+			if (!document.fullscreenElement && document.documentElement.requestFullscreen) {
+				document.documentElement.requestFullscreen({ navigationUI: 'hide' }).catch(() => {});
+			}
+		}
+		document.addEventListener('click', enterReaderFullscreen, true);
+		return () => document.removeEventListener('click', enterReaderFullscreen, true);
+	});
+
 	onMount(async () => {
 		// Independent shell fetches run together; each degrades on its own
 		// so the shell still renders when the backend is offline.

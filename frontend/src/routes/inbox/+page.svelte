@@ -13,13 +13,21 @@
 	let error = $state('');
 	let showSolution = $state(false);
 	let lastShown = $state(null);
+	let provider = $state('musespark');
+	let model = $state('');
+	let chatGPT = $state(null);
+	let authorizationUrl = $state('');
+	let providerBusy = $state(false);
+	let taggingBusy = $state(false);
+	let taggingNotice = $state('');
 
 	const items = $derived(Array.isArray($inboxItems) ? $inboxItems : []);
 	const current = $derived(items[index]);
 
 	$effect(() => {
-		if (current && lastShown !== current.number) {
-			lastShown = current.number;
+		const key = current ? `${current.paperId}/${current.number}` : null;
+		if (current && lastShown !== key) {
+			lastShown = key;
 			showSolution = false;
 			loadDetail();
 		}
@@ -68,6 +76,52 @@
 		if (index >= items.length) index = Math.max(0, items.length - 1);
 	}
 
+	async function updateConnection(action) {
+		providerBusy = true;
+		taggingNotice = '';
+		try {
+			if (action === 'start') {
+				authorizationUrl = (await api.startChatGPTConnection()).url;
+			} else if (action === 'disconnect') {
+				const result = await api.disconnectChatGPT();
+				chatGPT = null;
+				model = '';
+				authorizationUrl = '';
+				if (result.revocationConfirmed === false) {
+					taggingNotice = 'Disconnected from PaperLab. Check ChatGPT Settings to revoke access.';
+				}
+			} else {
+				chatGPT = await api.getChatGPTModels();
+				model = chatGPT.models[0]?.id ?? '';
+				if (chatGPT.connected) authorizationUrl = '';
+				else taggingNotice = 'Complete ChatGPT sign-in, then check the connection again.';
+			}
+		} catch (e) {
+			taggingNotice = e.message;
+		} finally {
+			providerBusy = false;
+		}
+	}
+
+	async function autoTag() {
+		const target = current;
+		if (!target || taggingBusy) return;
+		taggingBusy = true;
+		taggingNotice = '';
+		try {
+			const assignment = await api.autoTag(target.paperId, target.number, { provider, model });
+			await load(true);
+			index = Math.min(index, Math.max(0, items.length - 1));
+			taggingNotice = assignment.primary
+				? `Assigned ${assignment.primary} to question ${target.number}.`
+				: `Question ${target.number} needs review. ${assignment.reason}`;
+		} catch (e) {
+			taggingNotice = e.message;
+		} finally {
+			taggingBusy = false;
+		}
+	}
+
 	onMount(async () => {
 		if (!isArchivist) {
 			loading = false;
@@ -80,6 +134,7 @@
 <svelte:head><title>Tagging Inbox - PaperLab</title></svelte:head>
 
 <h1>Tagging Inbox</h1>
+{#if taggingNotice}<p role="status">{taggingNotice}</p>{/if}
 
 {#if !isArchivist && !error}
 	<div class="pl-card">
@@ -134,6 +189,43 @@
 	{#if current}
 		<div class="pl-card">
 			<h2>Paper #{current.paperId} - Question {current.number}</h2>
+			<div class="row">
+				<label>Tagging provider
+					<select bind:value={provider} disabled={taggingBusy || providerBusy}>
+						<option value="musespark">MuseSpark 1.3</option>
+						<option value="chatgpt">ChatGPT plan</option>
+					</select>
+				</label>
+				{#if provider === 'chatgpt'}
+					{#if chatGPT?.connected}
+						<span>{chatGPT.email || 'ChatGPT connected'}</span>
+						<label>Model
+							<select bind:value={model} disabled={taggingBusy}>
+								{#each chatGPT.models as choice (choice.id)}
+									<option value={choice.id}>{choice.label}</option>
+								{/each}
+							</select>
+						</label>
+						<button type="button" class="pl-btn" disabled={providerBusy || taggingBusy}
+							onclick={() => updateConnection('disconnect')}>Disconnect</button>
+					{:else}
+						{#if authorizationUrl}
+							<a class="pl-btn" href={authorizationUrl} target="_blank" rel="noopener noreferrer"
+								data-oai-siwc-button>Continue with ChatGPT</a>
+							<button type="button" class="pl-btn" disabled={providerBusy}
+								onclick={() => updateConnection('start')}>Restart sign-in</button>
+						{:else}
+							<button type="button" class="pl-btn" disabled={providerBusy}
+								onclick={() => updateConnection('start')}>Connect ChatGPT plan</button>
+						{/if}
+						<button type="button" class="pl-btn" disabled={providerBusy}
+							onclick={() => updateConnection('check')}>Check connection</button>
+					{/if}
+					<a href="https://chatgpt.com/#settings/Usage" target="_blank" rel="noopener noreferrer">Manage usage</a>
+				{/if}
+				<button type="button" class="pl-btn" disabled={taggingBusy || providerBusy || (provider === 'chatgpt' && !model)}
+					onclick={autoTag}>{taggingBusy ? 'Tagging…' : 'Auto-tag question'}</button>
+			</div>
 			{#if current.suggestion}
 				<p class="suggest">Agent suggestion: {current.suggestion}</p>
 			{/if}

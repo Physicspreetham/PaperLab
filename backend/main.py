@@ -12,7 +12,7 @@ import database
 from app.pairing import reconcile_missing_sources
 from app.runs import reset_stuck_running_once
 from backend.routers import ejee
-from backend.routers import auth, export, figures, inbox, model_papers, jobs, papers, search, stats, tex, topics, uploads
+from backend.routers import auth, export, figures, inbox, model_papers, jobs, papers, pilot, search, stats, tagging, tex, topics, uploads
 
 app = FastAPI(title="PaperLab API", version="0.1.0")
 
@@ -22,12 +22,13 @@ app.add_middleware(
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
+    expose_headers=["X-Crop-Edge-Warnings"],
 )
 
 
 @app.on_event("startup")
 def _startup() -> None:
-    database.init_db()
+    database.init_topics()
     reset_stuck_running_once()
     reconcile_missing_sources()
 
@@ -45,6 +46,8 @@ app.include_router(figures.router, prefix="/api/papers/{paper_id}/questions/{qn}
 app.include_router(papers.router, prefix="/api/papers", tags=["papers"])
 app.include_router(tex.router, prefix="/api/papers", tags=["tex"])
 app.include_router(inbox.router, prefix="/api/inbox", tags=["inbox"])
+app.include_router(tagging.router, prefix="/api/tagging", tags=["tagging"])
+app.include_router(pilot.router, prefix="/api/pilot", tags=["pilot"])
 app.include_router(topics.router, prefix="/api/topics", tags=["topics"])
 app.include_router(search.router, prefix="/api/search", tags=["search"])
 app.include_router(figures.router, prefix="/api/papers/{paper_id}/questions/{qn}/figures",

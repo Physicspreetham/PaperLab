@@ -40,7 +40,28 @@ function compare(a, b) {
 	return 0;
 }
 
-/** @param items objects with {paperId, number, library}; returns a new array. */
+/**
+ * Model (question type) order inside one subtopic: single-correct, numerical,
+ * more-than-one-correct, integer, matrix/column, paragraphs, paragraphs with a
+ * numerical stem, then descriptive questions outside the JEE patterns.
+ */
+const MODEL_RANK = {
+	scq: 0,
+	num: 1,
+	msq: 2,
+	int: 3,
+	mtx: 4,
+	'par-scq': 5, 'par-msq': 5, 'par-mtx': 5, 'par-mix': 5,
+	'par-num': 6, 'par-int': 6
+};
+const DESCRIPTIVE_RANK = 7;
+
+export function modelRank(qtype) {
+	const code = String(qtype ?? '').trim().toLowerCase();
+	return MODEL_RANK[code] ?? DESCRIPTIVE_RANK;
+}
+
+/** @param items objects with {paperId, number, library, qtype}; returns a new array. */
 export function orderBySubtopic(items, keys) {
 	const groups = new Map();
 	(items ?? []).forEach((item, index) => {
@@ -51,7 +72,12 @@ export function orderBySubtopic(items, keys) {
 	});
 	const out = [];
 	for (const [key, rows] of groups) {
-		if (key !== 'other') rows.sort((a, b) => compare(a.sort, b.sort) || a.index - b.index);
+		if (key !== 'other') {
+			rows.sort((a, b) =>
+				compare(a.sort, b.sort)
+				|| modelRank(a.item?.qtype) - modelRank(b.item?.qtype)
+				|| a.index - b.index);
+		}
 		out.push(...rows.map((r) => r.item));
 	}
 	return out;

@@ -238,8 +238,8 @@ def _seeded_q(tmp_db, tmp_path):
 def test_init_topics_seeds_full_tree_once(tmp_db):
     import database as _db
 
-    assert _db.init_topics() == 5 + 41 + 71 + 296
-    assert _db.init_topics() == 5 + 41 + 71 + 296  # idempotent
+    assert _db.init_topics() == 5 + 41 + 72 + 299
+    assert _db.init_topics() == 5 + 41 + 72 + 299  # idempotent
     conn = _db.get_connection()
     try:
         row = conn.execute(
