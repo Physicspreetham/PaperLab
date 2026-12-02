@@ -26,7 +26,7 @@ async function inlineImage(src) {
 
 /** Build the export HTML from the preview root. Returns { html, missing }. */
 export async function buildExportHtml(root, title) {
-	const pages = [...root.querySelectorAll('.apage')];
+	const pages = [...root.querySelectorAll('.apage, [data-docx-page]')];
 	if (pages.length === 0) throw new Error('Nothing to export yet.');
 
 	const parts = [];

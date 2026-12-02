@@ -8,6 +8,7 @@ import { cartStore } from '$lib/carts.js';
 	import BuilderBlock from '$lib/components/BuilderBlock.svelte';
 	import QuestionSheetPreview from '$lib/components/QuestionSheetPreview.svelte';
 	import AnswerSheetPreview from '$lib/components/AnswerSheetPreview.svelte';
+	import QuestionKeySolutionSheet from '$lib/components/QuestionKeySolutionSheet.svelte';
 	import { downloadDocx } from '$lib/exportDocx.js';
 	import { downloadPptx } from '$lib/exportPptx.js';
 	import { downloadPdf } from '$lib/exportPdf.js';
@@ -73,7 +74,7 @@ import { cartStore } from '$lib/carts.js';
 		docxMsg = null;
 		try {
 			const base = draft.title?.trim() || 'paper';
-			const title = previewMode === 'all-answers' ? `${base} - all-type answers` : previewMode === 'answers' ? `${base} - answers` : base;
+			const title = previewMode === 'all-answers' ? `${base} - all-type answers` : previewMode === 'answers' ? `${base} - answers` : previewMode === 'qks' ? `${base} - questions with key and solution` : base;
 			const { missing } = await downloadDocx(previewEl, title);
 			docxMsg = {
 				ok: missing === 0,
@@ -86,7 +87,9 @@ import { cartStore } from '$lib/carts.js';
 			setTimeout(() => (docxMsg = null), 8000);
 		}
 	}
-	let previewMode = $state('questions'); // questions | answers
+	let previewMode = $state('questions'); // questions | answers | all-answers | qks
+	let qksStatus = $state({ loading: 0, failed: 0 });
+	const qksBlocked = $derived(previewMode === 'qks' && (qksStatus.loading > 0 || qksStatus.failed > 0));
 	let includeAnswerSolutions = $state(true);
 	const hasArchiveQuestions = $derived(order.some(e => e.library !== 'ejee'));
 	$effect(() => {
@@ -321,6 +324,7 @@ import { cartStore } from '$lib/carts.js';
 			<button type="button" class:active={previewMode === 'questions'} aria-pressed={previewMode === 'questions'} onclick={() => (previewMode = 'questions')}>Question Sheet</button>
 			<button type="button" disabled={!hasArchiveQuestions} title="For processed question papers only. Use All-type Answer Sheet for EJEE questions." class:active={previewMode === 'answers'} aria-pressed={previewMode === 'answers'} onclick={() => (previewMode = 'answers')}>Answer Sheet (Question papers)</button>
 			<button type="button" class:active={previewMode === 'all-answers'} aria-pressed={previewMode === 'all-answers'} onclick={() => (previewMode = 'all-answers')}>All-type Answer Sheet</button>
+			<button type="button" class:active={previewMode === 'qks'} aria-pressed={previewMode === 'qks'} title="One continuous table: each question followed by its key row and solution row. Download it with Word (.docx)." onclick={() => (previewMode = 'qks')}>Question + Key + Solution</button>
 		</div>
 		<span class="docstatus" role="status">{empty ? 'Empty draft' : `${draft.mode === 'paper' ? 'Paper' : 'Assignment'} · ${nBlocks} blocks · ${num.total} numbers`}</span>
 		{#if undo}
@@ -355,9 +359,9 @@ import { cartStore } from '$lib/carts.js';
 				<option value="stix">STIX Two Text</option>
 			</select>
 			<button type="button" class="pl-btn" onclick={() => (confirmNew = true)}>New</button>
-			<button type="button" class="pl-btn" disabled={docxBusy || empty} onclick={exportWord} title="Download the current sheet as a Word file (equations stay editable)">{docxBusy ? 'Exporting…' : 'Word (.docx)'}</button>
+			<button type="button" class="pl-btn" disabled={docxBusy || empty || qksBlocked} onclick={exportWord} title={qksBlocked ? 'Wait until every question, key and solution has loaded (retry any that failed)' : 'Download the current sheet as a Word file (equations stay editable)'}>{docxBusy ? 'Exporting…' : 'Word (.docx)'}</button>
 			<button type="button" class="pl-btn" disabled={pptxBusy || empty || previewMode !== 'questions'} onclick={exportPptx} title={previewMode === 'questions' ? 'Download the questions as a slide deck, one slide per question (long questions continue over more slides)' : 'PowerPoint export is available in the Questions preview'}>{pptxBusy ? 'Exporting…' : 'PowerPoint (.pptx)'}</button>
-			<button type="button" class="pl-btn pl-btn-primary" disabled={pdfBusy || empty} onclick={exportPdf} title="Download the current sheet as a PDF (A4, exactly as previewed)">{pdfBusy ? 'Saving…' : 'Save PDF'}</button>
+			<button type="button" class="pl-btn pl-btn-primary" disabled={pdfBusy || empty || previewMode === 'qks'} onclick={exportPdf} title={previewMode === 'qks' ? 'PDF is available in the Question and Answer sheets; use Word for this table' : 'Download the current sheet as a PDF (A4, exactly as previewed)'}>{pdfBusy ? 'Saving…' : 'Save PDF'}</button>
 			<button type="button" class="pl-btn" onclick={() => window.print()} title="Print or save as PDF (A4, exactly as previewed)">Print / PDF</button>
 		</div>
 	</header>
@@ -605,6 +609,12 @@ import { cartStore } from '$lib/carts.js';
 				{/if}
 				{#if previewMode === 'questions'}
 					<QuestionSheetPreview title={draft.title} ordered={order} numbering={num} sections={draft.sections} mode={draft.mode} bare={!figBoxed} font={sheetFont} figScale={figScale} showTopics={topicTitles} />
+				{:else if previewMode === 'qks'}
+					<QuestionKeySolutionSheet
+						title={draft.title} ordered={order} numbering={num} sections={draft.sections} mode={draft.mode}
+						blocks={draft.blocks} overrides={draft.keyOverride} showTopics={topicTitles} bare={!figBoxed} figScale={figScale}
+						onstatus={(s) => (qksStatus = s)}
+					/>
 				{:else}
 					<AnswerSheetPreview
 						allTypes={previewMode === 'all-answers'}

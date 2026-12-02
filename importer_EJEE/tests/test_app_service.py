@@ -267,5 +267,8 @@ def test_order_keys_expose_chapter_and_syllabus_positions_in_ejee_order(tmp_path
         c.execute('INSERT INTO ejee_source_tags VALUES (?,?)', (qs[1], json.dumps({'resources': [{'id': 2, 'ancestry': []}]})))
     keys = library.order_keys(1)
     assert keys[numbers[0]] == {'chapter_id': 3, 'chapter_name': 'Heat', 'sort': [1, 2], 'leaf': {'id': 5, 'name': 'T'}}
-    assert numbers[1] not in keys and numbers[2] not in keys
+    # Questions without EJEE tags fall back to PaperLab's own primary topic (string code),
+    # never to a made-up EJEE node, and never replace an EJEE-tagged question's key.
+    for n in numbers[1:]:
+        assert n not in keys or (isinstance(keys[n]['chapter_id'], str) and keys[n]['leaf']['name'])
     with pytest.raises(FileNotFoundError):library.order_keys(999)

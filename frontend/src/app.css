@@ -312,7 +312,22 @@ table.pl-table {
 	text-align: left;
 	padding: 10px 12px;
 	border-bottom: 1px solid var(--pl-line);
-	white-space: nowrap;
+	/* Matrix-match cells hold whole sentences: wrap them, or the second
+	   column is pushed out of view. */
+	white-space: normal;
+	vertical-align: top;
+}
+
+/* Sheet previews and print are always white paper, in either theme: tables on
+   them must not take the app's (possibly dark) surface and ink colours. */
+:is(.apage, .qks-sheet) .pl-table-wrap {
+	background: transparent;
+	border-color: #bdb5a4;
+}
+
+:is(.apage, .qks-sheet) .pl-table :is(th, td) {
+	border-color: #bdb5a4;
+	color: #111;
 }
 
 .pl-table th {

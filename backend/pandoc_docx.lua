@@ -26,7 +26,26 @@ local KEEP_CMDS = {
   textit = true, mbox = true, mathit = true,
 }
 
+-- Old-style font switches ("{\rm d}", "{\bf v}") are not understood by the
+-- TeX->Word-math converter, which then leaves the raw "$...$" text in the
+-- document. Rewrite them to the \mathrm{...} family it does understand.
+local FONT_SWITCH = {
+  rm = 'mathrm', bf = 'mathbf', it = 'mathit', sf = 'mathsf', tt = 'mathtt', cal = 'mathcal',
+}
+
+local function fix_font_switches(tex)
+  return (tex:gsub('%b{}', function(group)
+    local inner = group:sub(2, -2)
+    local cmd, rest = inner:match('^%s*\\(%a+)(.*)$')
+    if cmd and FONT_SWITCH[cmd] then
+      return '{\\' .. FONT_SWITCH[cmd] .. '{' .. fix_font_switches((rest:gsub('^%s+', ''))) .. '}}'
+    end
+    return '{' .. fix_font_switches(inner) .. '}'
+  end))
+end
+
 local function upright_words(tex)
+  tex = fix_font_switches(tex)
   local keep = {}
   tex = tex:gsub('\\(%a+)(%b{})', function(cmd, body)
     if KEEP_CMDS[cmd] then

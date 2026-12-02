@@ -140,7 +140,7 @@
 	}
 
 	function withBust(url) {
-		return bust && url.startsWith('/api/') ? `${url}?v=${bust}` : url;
+		return bust && url.startsWith('/api/') ? `${url}${url.includes('?') ? '&' : '?'}rev=${bust}` : url;
 	}
 
 	function closeZoom() {

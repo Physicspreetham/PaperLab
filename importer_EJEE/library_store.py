@@ -164,7 +164,47 @@ def order_keys(paper_id):
             'chapter_name': chapter['name'] if chapter else None,
             'sort': [n.get('position') or 0 for n in below],
             'leaf': {'id': path[-1]['id'], 'name': path[-1]['name']}}
+    _add_app_topic_keys(paper_id, result)
     return result
+
+
+def _add_app_topic_keys(paper_id, result):
+    """Questions without preserved EJEE tags fall back to PaperLab's own primary topic.
+
+    Order follows the teaching schedule (teaching_rank = date the topic is completed);
+    the title is the topic's name. Existing EJEE-tag keys are never replaced.
+    """
+    try:
+        from teaching_order import load_schedule
+        ranks = {k: v.get('teaching_rank') or 0 for k, v in load_schedule().get('topics', {}).items()}
+    except Exception:
+        ranks = {}
+    with connect() as c:
+        if not c.execute("SELECT 1 FROM sqlite_master WHERE name='question_topics'").fetchone():
+            return
+        rows = c.execute('SELECT q.question_number number, t.code, t.name FROM questions q '
+                         'JOIN question_topics qt ON qt.question_id=q.id AND qt.rank=0 '
+                         'JOIN topics t ON t.code=qt.topic_code WHERE q.paper_id=?', (paper_id,)).fetchall()
+        names = {r['code']: r['name'] for r in c.execute("SELECT code, name FROM topics WHERE level='chapter'")}
+    for row in rows:
+        if row['number'] in result:
+            continue
+        chapter = row['code'].split('.')[0]
+        result[row['number']] = {
+            'chapter_id': chapter, 'chapter_name': names.get(chapter),
+            'sort': [ranks.get(row['code'], 0)],
+            'leaf': {'id': row['code'], 'name': row['name']}}
+
+
+def versioned_figure(url, folder):
+    """Append the file's version to a figure URL. A re-cropped diagram keeps its
+    file name, so without this the browser keeps showing the old picture."""
+    from urllib.parse import unquote
+    try:
+        info = (folder / 'figures' / unquote(url.rsplit('/', 1)[-1])).stat()
+    except OSError:
+        return url
+    return f'{url}?v={info.st_mtime_ns}-{info.st_size}'
 
 
 def questions(paper_id,number=None):
@@ -215,7 +255,8 @@ def questions(paper_id,number=None):
                     text = 'No explicit answer key was available in the source.'
                 def scoped(value):
                     if isinstance(value,str) and value.startswith('/api/papers/'):
-                        return value.replace('/api/papers/','/api/ejee/library/papers/',1)
+                        url = value.replace('/api/papers/','/api/ejee/library/papers/',1)
+                        return versioned_figure(url, folder) if '/figures/' in url else url
                     if isinstance(value,list):return [scoped(v) for v in value]
                     if isinstance(value,dict):return {k:scoped(v) for k,v in value.items()}
                     return value

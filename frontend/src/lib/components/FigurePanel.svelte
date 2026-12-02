@@ -1,6 +1,7 @@
 <script>
 	import { untrack } from 'svelte';
 	import { api } from '$lib/api.js';
+	import { dropQuestionDetail } from '$lib/questionCache.js';
 
 	/**
 	 * Figure manager: thumbnail grid with Adjust (re-crop) / Replace /
@@ -72,6 +73,8 @@
 	}
 
 	async function refresh() {
+		// Builder previews cache question details for the session; forget this one.
+		if (ejeePaperId) dropQuestionDetail(ejeePaperId, qn, 'ejee');
 		await load();
 		onChanged();
 	}

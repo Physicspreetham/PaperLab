@@ -383,4 +383,5 @@ def library_figure(paper_id: int,qn: str,name: str):
     root=library.store()['outputs']
     path=(root/str(paper_id)/qn/'figures'/name).resolve()
     if root not in path.parents or not path.is_file():raise HTTPException(404,'Figure not found')
-    return FileResponse(path)
+    # Diagrams are re-cropped in place: the browser must ask again each time.
+    return FileResponse(path, headers={'Cache-Control': 'no-cache'})

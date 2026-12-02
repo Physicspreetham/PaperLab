@@ -19,3 +19,6 @@ Raster crop review is mandatory: compare the final source-pixel preview with the
 If reviewed_diagrams is nonempty, those isolated PNGs already exist and their source-pixel hashes were verified. Reuse and reference them; do not spend crop calls guessing those coordinates again. The full source image is still authoritative for all other text and diagrams.
 
 Call submit_question then submit_solution using the fixed IDs. Repair NOT SAVED errors. Before the final submit, check completeness against EVERY supplied image, and that all cropped files are referenced on the correct side. Stop when both saves succeeded. Flag [UNREADABLE] rather than guessing.
+
+
+Matrix-match / List-I and List-II / Column-I and Column-II questions must be written as one two-column `tabular` (left entry & right entry per row, figures inside their cells), never as separate paragraphs or an `enumerate` for the second column. Crop each cell figure on its own, excluding table rules and neighbouring sentence text.

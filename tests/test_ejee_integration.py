@@ -162,3 +162,17 @@ def test_ejee_cart_details_stay_scoped_with_overlapping_paper_ids(ejee_app,tmp_d
     single=client.get('/api/ejee/library/papers/1/questions/1')
     assert single.status_code==200 and 'EJEE statement' in single.text
     assert client.get('/api/ejee/library/papers/1/questions/2').status_code==404
+
+
+def test_figure_url_changes_when_the_diagram_is_recropped(tmp_path):
+    from importer_EJEE.library_store import versioned_figure
+    figures = tmp_path / 'figures'
+    figures.mkdir()
+    picture = figures / 'qfig1.png'
+    picture.write_bytes(b'first crop')
+    url = '/api/ejee/library/papers/1/questions/1/figures/qfig1.png'
+    before = versioned_figure(url, tmp_path)
+    picture.write_bytes(b'second, wider crop')
+    after = versioned_figure(url, tmp_path)
+    assert before.startswith(url + '?v=') and after.startswith(url + '?v=') and before != after
+    assert versioned_figure(url.replace('qfig1', 'qfig9'), tmp_path) == url.replace('qfig1', 'qfig9')
